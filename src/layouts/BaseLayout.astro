@@ -37,6 +37,33 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? site.url);
     <meta property="og:url" content={canonical} />
     <meta name="twitter:card" content="summary" />
     <title>{documentTitle}</title>
+    <script is:inline>
+      (() => {
+        const storageKey = "lcl-core-mark-animation-start";
+
+        const syncCoreMarkAnimation = () => {
+          try {
+            const storedStart = sessionStorage.getItem(storageKey);
+            const now = Date.now();
+            const start = storedStart === null ? now : Number(storedStart);
+            const validStart = Number.isFinite(start) ? start : now;
+
+            if (storedStart === null || validStart !== start) {
+              sessionStorage.setItem(storageKey, String(validStart));
+            }
+
+            document.documentElement.style.setProperty(
+              "--core-mark-animation-delay",
+              `-${Math.max(0, now - validStart)}ms`,
+            );
+          } catch {
+            // Storage may be unavailable in privacy-restricted contexts.
+          }
+        };
+
+        syncCoreMarkAnimation();
+      })();
+    </script>
   </head>
   <body>
     <a class="skip-link" href="#main-content">{accessibility.skipLinkLabel}</a>

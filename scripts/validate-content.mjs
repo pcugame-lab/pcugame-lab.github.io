@@ -1,5 +1,5 @@
 import { parse } from "yaml";
-import { indexMembers, resolveParticipants } from "../src/lib/activity-members.mjs";
+import { memberIdFromPath, indexMembers, resolveParticipants } from "../src/lib/activity-members.mjs";
 import { access, readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
@@ -86,7 +86,6 @@ const codes = { research: [], projects: [] };
 const orders = { research: [], projects: [] };
 const activities = [];
 const members = [];
-const memberNames = [];
 
 for (const file of markdownFiles) {
   const source = await readFile(file, "utf8");
@@ -128,12 +127,11 @@ for (const file of markdownFiles) {
     if (!(kind === "research" ? /^R—\d{2}$/ : /^P—\d{2}$/).test(code ?? "")) errors.push(`${relativePath}: 잘못된 활동 코드 "${code}"입니다.`);
     codes[kind].push({ value: code, file });
     orders[kind].push({ value: scalar(frontmatter, "order"), file });
-    activities.push({ names: frontmatter.members, file: relativePath });
+    activities.push({ ids: frontmatter.members, file: relativePath });
   }
 
   if (relativePath.startsWith("members/")) {
-    memberNames.push({ value: scalar(frontmatter, "name"), file });
-    members.push({ id: relativePath, data: { name: scalar(frontmatter, "name") ?? "" } });
+    members.push({ id: memberIdFromPath(relativePath.slice("members/".length)) });
     const photo = scalar(frontmatter, "photo");
     if (photo?.startsWith("/")) {
       try {
@@ -152,11 +150,10 @@ for (const kind of ["research", "projects"]) {
 try {
   const index = indexMembers(members);
   for (const activity of activities) {
-    try { resolveParticipants(activity.names, index, activity.file); }
+    try { resolveParticipants(activity.ids, index, activity.file); }
     catch (error) { errors.push(error.message); }
   }
 } catch (error) { errors.push(error.message); }
-reportDuplicates(memberNames, "구성원 이름");
 
 if (errors.length > 0) {
   console.error("Content validation failed:\n");

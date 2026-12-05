@@ -6,14 +6,13 @@ code: "R—05"
 year: "2026"
 phase: "Archive"
 members:
-  - "한지성"
+  - "23-han-jisung"
 tags:
   - "Graphics"
   - "Unity Engine"
   - "Optimization"
 visual: "orbit"
 featured: false
-order: 2
 ---
 
 ## 서론

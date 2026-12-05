@@ -28,6 +28,12 @@ html {
   scroll-padding-top: calc(var(--header-height) + 1rem);
 }
 
+@media (width > 60rem) {
+  :root {
+    font-size: clamp(100%, 1.666667vw, 125%);
+  }
+}
+
 body {
   min-width: 20rem;
   min-height: 100vh;

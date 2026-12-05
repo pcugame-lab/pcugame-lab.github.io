@@ -68,7 +68,7 @@ test('rewrites full local paths including query/hash without changing remote URL
 
 test('commit guard checks the staged snapshot including Unicode filenames', async (t) => {
   const { cwd } = await fixture(t);
-  const guard = path.resolve('scripts/check-png-staging.mjs');
+  const guard = path.resolve('scripts/check-images.mjs');
   execFileSync(process.execPath, [guard], { cwd });
   execFileSync('git', ['add', '.'], { cwd });
   assert.throws(() => execFileSync(process.execPath, [guard], { cwd, stdio: 'pipe' }));
@@ -77,4 +77,21 @@ test('commit guard checks the staged snapshot including Unicode filenames', asyn
   assert.throws(() => execFileSync(process.execPath, [guard], { cwd, stdio: 'pipe' }));
   execFileSync('git', ['add', '-A'], { cwd });
   execFileSync(process.execPath, [guard], { cwd });
+});
+
+test('push guard rejects a large portrait removed by a later commit', async (t) => {
+  const { cwd } = await fixture(t);
+  const git = (...args) => execFileSync('git', ['-c', 'user.name=Test', '-c', 'user.email=test@example.org', ...args], { cwd });
+  git('commit', '--allow-empty', '-qm', 'base');
+  const base = git('rev-parse', 'HEAD').toString().trim();
+  const file = 'public/images/members/portrait.webp';
+  await mkdir(path.dirname(path.join(cwd, file)));
+  await sharp({ create: { width: 1201, height: 20, channels: 3, background: 'red' } })
+    .webp().toFile(path.join(cwd, file));
+  git('add', file);
+  git('commit', '-qm', 'original');
+  git('rm', file);
+  git('commit', '-qm', 'remove original');
+  assert.throws(() => execFileSync(process.execPath,
+    [path.resolve('scripts/check-images.mjs'), 'HEAD', base], { cwd, stdio: 'pipe' }), /1200px/);
 });

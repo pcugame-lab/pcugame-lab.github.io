@@ -4,6 +4,8 @@ on:
   push:
     branches:
       - main
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -12,42 +14,43 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  build:
-    if: github.ref == 'refs/heads/main'
+  images:
     runs-on: ubuntu-latest
     permissions:
-      contents: write
-      pages: write
-      id-token: write
+      contents: read
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7
-
-      - name: Install, build, and upload site
-        uses: withastro/action@v6
-        env:
-          IMAGE_CHANGE_LIST: ${{ runner.temp }}/image-changes
+      - uses: actions/checkout@v7
         with:
-          build-cmd: npm run images:optimize && npm run validate
-
-      - name: Commit validated WebP conversion
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - name: Check image changes in each commit
         env:
-          IMAGE_CHANGE_LIST: ${{ runner.temp }}/image-changes
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
-          if [ ! -s "$IMAGE_CHANGE_LIST" ]; then
-            exit 0
+          if [ -z "$BASE_SHA" ]; then
+            BASE_SHA=$(git rev-parse --verify --quiet "$HEAD_SHA^" || echo --all-history)
+          elif [ "$BASE_SHA" = "0000000000000000000000000000000000000000" ]; then
+            BASE_SHA=--all-history
           fi
-          git --literal-pathspecs add --pathspec-from-file="$IMAGE_CHANGE_LIST" --pathspec-file-nul
-          if ! git diff --cached --quiet; then
-            git config user.name 'github-actions[bot]'
-            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-            git commit -m "chore: convert PNG images to WebP"
-            git push origin HEAD:main
-          fi
+          node scripts/check-images.mjs "$HEAD_SHA" "$BASE_SHA"
+
+  build:
+    needs: images
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: withastro/action@v6
+        with:
+          build-cmd: npm run validate
 
   deploy:
     needs: build

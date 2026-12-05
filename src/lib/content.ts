@@ -2,10 +2,12 @@ import { getCollection, getEntry, type CollectionEntry } from "astro:content";
 import { indexMembers, resolveParticipants, activitiesForMember } from "./activity-members.mjs";
 import { sortMembers } from "./member-sort";
 
-type OrderedEntry = { data: { order: number } };
+type ActivityEntry = CollectionEntry<"research" | "projects">;
 
-const byOrder = <T extends OrderedEntry>(a: T, b: T) =>
-  a.data.order - b.data.order;
+function byOrder(a: ActivityEntry, b: ActivityEntry) {
+  const priority = (a.data.order ?? Infinity) - (b.data.order ?? Infinity);
+  return priority || b.data.year.localeCompare(a.data.year) || a.data.code.localeCompare(b.data.code);
+}
 
 type PageEntry = CollectionEntry<"pages">;
 type PageData = PageEntry["data"];

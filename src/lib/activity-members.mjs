@@ -1,34 +1,39 @@
-/** @template {{id: string, data: {name: string}}} T
+/** @param {string} entry Path relative to the members collection. */
+export function memberIdFromPath(entry) {
+  return entry.replace(/\.md$/, '').toLowerCase();
+}
+
+/** @template {{id: string}} T
  * @param {T[]} members
  * @returns {Map<string, T>}
  */
 export function indexMembers(members) {
   const index = new Map();
   for (const member of members) {
-    const name = member.data.name.trim();
-    if (index.has(name)) throw new Error(`members/${member.id}: 구성원 이름 "${name}"이(가) 중복됩니다.`);
-    index.set(name, member);
+    const id = member.id;
+    if (index.has(id)) throw new Error(`members/${member.id}: 구성원 ID "${id}"이(가) 중복됩니다.`);
+    index.set(id, member);
   }
   return index;
 }
 
 /** @template T
- * @param {unknown} names
+ * @param {unknown} ids
  * @param {Map<string, T>} index
  * @param {string} source
  * @returns {T[]}
  */
-export function resolveParticipants(names, index, source) {
-  if (!Array.isArray(names) || names.length === 0) {
-    throw new Error(`${source}: members에는 참여자 이름이 한 개 이상 필요합니다.`);
+export function resolveParticipants(ids, index, source) {
+  if (!Array.isArray(ids) || ids.length === 0) {
+    throw new Error(`${source}: members에는 참여자 ID가 한 개 이상 필요합니다.`);
   }
   const seen = new Set();
-  return names.map((value) => {
-    const name = typeof value === 'string' ? value.trim() : '';
-    if (!name || !index.has(name)) throw new Error(`${source}: 등록되지 않은 참여자 ${JSON.stringify(value)}입니다.`);
-    if (seen.has(name)) throw new Error(`${source}: 참여자 "${name}"이(가) 중복됩니다.`);
-    seen.add(name);
-    return /** @type {T} */ (index.get(name));
+  return ids.map((value) => {
+    const id = typeof value === 'string' ? value.trim() : '';
+    if (!id || !index.has(id)) throw new Error(`${source}: 등록되지 않은 참여자 ${JSON.stringify(value)}입니다.`);
+    if (seen.has(id)) throw new Error(`${source}: 참여자 "${id}"이(가) 중복됩니다.`);
+    seen.add(id);
+    return /** @type {T} */ (index.get(id));
   });
 }
 

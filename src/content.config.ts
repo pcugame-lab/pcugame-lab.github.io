@@ -1,3 +1,4 @@
+import { memberIdFromPath } from "./lib/activity-members.mjs";
 import { defineCollection } from "astro:content";
 import { glob } from "astro/loaders";
 import { z } from "astro/zod";
@@ -246,8 +247,14 @@ const activitySchema = z.strictObject({
   phase: z.enum(["Ongoing", "Exploration", "Archive"]),
   tags: z.array(text).min(1),
   visual: z.enum(["orbit", "grid", "wave"]),
+  cover: z.strictObject({
+    src: text.regex(/^\/images\//, "표지 이미지 경로는 /images/... 형식이어야 합니다."),
+    alt: text,
+    width: z.number().int().positive(),
+    height: z.number().int().positive(),
+  }).optional(),
   featured: z.boolean().default(false),
-  order: z.number().int().nonnegative(),
+  order: z.number().int().nonnegative().optional(),
 });
 
 const research = defineCollection({
@@ -264,7 +271,7 @@ const projects = defineCollection({
 });
 
 const members = defineCollection({
-  loader: glob({ pattern: "**/*.md", base: "./src/content/members" }),
+  loader: glob({ pattern: "**/*.md", base: "./src/content/members", generateId: ({ entry }) => memberIdFromPath(entry) }),
   schema: z.strictObject({
     name: text,
     nameEn: text,

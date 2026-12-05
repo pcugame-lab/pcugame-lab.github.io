@@ -1,0 +1,4 @@
+#!/bin/sh
+while read -r local_ref head remote_ref base; do
+  case "$head" in *[!0]*) node scripts/check-images.mjs "$head" "$base" || exit 1 ;; esac
+done

@@ -56,8 +56,8 @@ const nextProject = projects.length > 1 ? projects[(currentIndex + 1) % projects
       </div>
     </header>
 
-    <div class="project-detail__visual container">
-      <ProjectVisual visual={project.data.visual} label={project.data.code} />
+    <div class:list={["project-detail__visual", "container", { "project-detail__visual--screenshot": project.data.cover }]}>
+      <ProjectVisual visual={project.data.visual} label={project.data.code} cover={project.data.cover} />
     </div>
 
     <section class="project-detail__content section">
@@ -246,6 +246,38 @@ const nextProject = projects.length > 1 ? projects[(currentIndex + 1) % projects
     border: 1px solid #292929;
   }
 
+  .project-detail__visual--screenshot {
+    margin-top: 0;
+    padding-top: clamp(1.5rem, 3vw, 3rem);
+  }
+
+  .project-detail__visual--screenshot + .project-detail__content {
+    padding-top: clamp(3rem, 5vw, 5rem);
+  }
+
+  .project-detail__visual :global(.project-visual--screenshot) {
+    aspect-ratio: 16 / 9;
+    border-color: var(--line);
+  }
+
+  .prose :global(figure) {
+    margin: 2rem 0;
+  }
+
+  .prose :global(figure img) {
+    display: block;
+    width: 100%;
+    height: auto;
+    border: 1px solid var(--line);
+  }
+
+  .prose :global(figcaption) {
+    margin-top: 0.75rem;
+    color: var(--muted);
+    font-size: 0.8rem;
+    line-height: 1.6;
+  }
+
   .project-detail__content-inner {
     display: grid;
     grid-template-columns: minmax(12rem, 0.5fr) minmax(0, 1.5fr);
@@ -332,6 +364,10 @@ const nextProject = projects.length > 1 ? projects[(currentIndex + 1) % projects
 
     .project-detail__visual :global(.project-visual) {
       aspect-ratio: 1.25;
+    }
+
+    .project-detail__visual :global(.project-visual--screenshot) {
+      aspect-ratio: 16 / 9;
     }
 
     .next-project > div {

@@ -134,11 +134,13 @@ const { class: className } = Astro.props;
   @container core-mark (min-width: 5rem) {
     .core-mark__rotor--outer {
       animation: core-mark-rotate-clockwise 24s linear infinite;
+      animation-delay: var(--core-mark-animation-delay, 0ms);
       will-change: transform;
     }
 
     .core-mark__rotor--inner {
       animation: core-mark-rotate-counterclockwise 18s linear infinite;
+      animation-delay: var(--core-mark-animation-delay, 0ms);
       will-change: transform;
     }
   }

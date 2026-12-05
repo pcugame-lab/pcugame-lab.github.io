@@ -6,12 +6,11 @@ code: "R—01"
 year: "2026"
 phase: "Ongoing"
 members:
-  - "구성원 이름"
+  - "구성원-ID"
 tags:
   - "분야"
 visual: "grid"
 featured: false
-order: 1
 ---
 
 ## 연구 질문

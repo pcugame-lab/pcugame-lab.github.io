@@ -11,6 +11,11 @@ tags:
   - "Unity Engine"
   - "Optimization"
 visual: "orbit"
+cover:
+  src: "/images/research/2026-1-23-han-jisung-1-Thumbnail.webp"
+  alt: "2026-1-23-han-jisung-1-Thumbnail"
+  width: 1800
+  height: 600
 featured: false
 links:
   - label: "DBpia 논문 보기"

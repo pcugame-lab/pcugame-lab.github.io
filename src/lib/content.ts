@@ -1,10 +1,11 @@
 import { getCollection, getEntry, type CollectionEntry } from "astro:content";
 import { indexMembers, resolveParticipants, activitiesForMember } from "./activity-members.mjs";
 import { sortMembers } from "./member-sort";
+import { sortResearchByCommit } from "./research-order.mjs";
 
-type ActivityEntry = CollectionEntry<"research" | "projects">;
+const researchDates = import.meta.env.PROD ? new Map<string, number>() : undefined;
 
-function byOrder(a: ActivityEntry, b: ActivityEntry) {
+function byProjectOrder(a: CollectionEntry<"projects">, b: CollectionEntry<"projects">) {
   const priority = (a.data.order ?? Infinity) - (b.data.order ?? Infinity);
   return priority || b.data.year.localeCompare(a.data.year) || a.data.code.localeCompare(b.data.code);
 }
@@ -48,9 +49,14 @@ export type ActivityKind = "research" | "projects";
 export type Activity = CollectionEntry<ActivityKind> & { participants: CollectionEntry<"members">[] };
 
 export async function getActivities(kind: ActivityKind): Promise<Activity[]> {
-  const [entries, members] = await Promise.all([getCollection(kind), getMembers()]);
+  const [entries, members] = await Promise.all([
+    kind === "research"
+      ? getCollection("research").then((research) => sortResearchByCommit(research, researchDates))
+      : getCollection("projects").then((projects) => projects.sort(byProjectOrder)),
+    getMembers(),
+  ]);
   const index = indexMembers(members);
-  return entries.sort(byOrder).map((entry) => ({
+  return entries.map((entry) => ({
     ...entry,
     participants: resolveParticipants(entry.data.members, index, `${kind}/${entry.id}.md`),
   }));

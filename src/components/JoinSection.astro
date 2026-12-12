@@ -1,0 +1,139 @@
+---
+import { getSiteContent } from "../lib/content";
+
+interface Props {
+  surface?: "white" | "paper";
+}
+
+const { surface = "white" } = Astro.props;
+const { data: { lab: { join }, site } } = await getSiteContent();
+const siteOrigin = new URL(site.url).origin;
+const actions = join.secondaryAction ? [join.primaryAction, join.secondaryAction] : [join.primaryAction];
+---
+
+<section class:list={["join section", { "join--paper": surface === "paper" }]} aria-labelledby="join-title">
+  <div class="join__inner container">
+    <div>
+      <h2 id="join-title" class="section-title">{join.title}</h2>
+      <p class="join__description">{join.description}</p>
+    </div>
+    <div>
+      <dl class="join__facts">
+        {join.items.map(({ label, value }) => (
+          <div>
+            <dt>{label}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <div class="join__actions">
+        {actions.map(({ label, href }) => {
+          const external = new URL(href, site.url).origin !== siteOrigin;
+          return (
+            <a class="text-link" href={href} target={external ? "_blank" : undefined} rel={external ? "noreferrer" : undefined}>
+              {label}
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                <path d="M2 10h15M11 4l6 6-6 6" fill="none" stroke="currentColor"></path>
+              </svg>
+            </a>
+          );
+        })}
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .join {
+    background: var(--white);
+  }
+
+  .join--paper {
+    border-top: 1px solid var(--line);
+    background: var(--paper);
+  }
+
+  .join__inner {
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 2fr);
+    gap: 2rem clamp(2rem, 4vw, 4rem);
+    align-items: start;
+  }
+
+  .join__description {
+    margin: 0.75rem 0 0;
+    color: var(--muted);
+    font-size: 0.95rem;
+    line-height: 1.65;
+    word-break: keep-all;
+  }
+
+  .join__facts {
+    display: grid;
+    margin: 0;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-top: 1px solid var(--ink);
+  }
+
+  .join__facts > div {
+    padding: 1rem 1.25rem 0.25rem 0;
+  }
+
+  .join__facts > div + div {
+    padding-left: 1.25rem;
+    border-left: 1px solid var(--line);
+  }
+
+  .join__facts dt {
+    color: var(--muted);
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+
+  .join__facts dd {
+    margin: 0.4rem 0 0;
+    font-size: 0.95rem;
+    line-height: 1.6;
+    word-break: keep-all;
+  }
+
+  .join__actions {
+    display: flex;
+    margin-top: 1.5rem;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.75rem;
+  }
+
+  .join__actions .text-link {
+    min-width: min(100%, 12rem);
+    font-weight: 600;
+    letter-spacing: normal;
+    text-transform: none;
+  }
+
+  @media (max-width: 60rem) {
+    .join__inner {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 48rem) {
+    .join__facts {
+      grid-template-columns: 1fr;
+    }
+
+    .join__facts > div,
+    .join__facts > div + div {
+      display: grid;
+      padding: 0.9rem 0;
+      grid-template-columns: minmax(4rem, 0.6fr) minmax(0, 2fr);
+      gap: 0.75rem;
+      border-left: 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .join__facts dd {
+      margin: 0;
+    }
+  }
+</style>

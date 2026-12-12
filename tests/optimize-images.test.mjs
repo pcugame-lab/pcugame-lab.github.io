@@ -27,7 +27,7 @@ test('converts untracked PNGs, preserves dimensions/alpha, updates references an
   assert.deepEqual((await readFile(changeList, 'utf8')).split('\0'),
     ['public/images/사진.PNG', 'public/images/사진.webp', 'README.md', '']);
   await assert.rejects(access(path.join(cwd, 'public/images/사진.PNG')));
-  const metadata = await sharp(path.join(cwd, 'public/images/사진.webp')).metadata();
+  const metadata = await sharp(await readFile(path.join(cwd, 'public/images/사진.webp'))).metadata();
   assert.equal(metadata.width, 24);
   assert.equal(metadata.height, 16);
   assert.equal(metadata.hasAlpha, true);

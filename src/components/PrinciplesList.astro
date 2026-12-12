@@ -1,0 +1,109 @@
+---
+interface Principle {
+  label: string;
+  title: string;
+  description: string;
+}
+
+interface Props {
+  title: string;
+  titleId: string;
+  principles: Principle[];
+}
+
+const { title, titleId, principles } = Astro.props;
+---
+
+<div class="principles">
+  <h2 id={titleId} class="section-title">{title}</h2>
+  <dl class="principles__list">
+    {
+      principles.map((principle) => (
+        <div>
+          <dt>
+            <span>{principle.label}</span>
+            <span lang="en">{principle.title}</span>
+          </dt>
+          <dd>{principle.description}</dd>
+        </div>
+      ))
+    }
+  </dl>
+</div>
+
+<style>
+  /* 세 가지 관점: 제목 옆에 한글 이름, 회색 영문 이름, 한 줄 설명을 3열로 놓습니다. */
+  .principles {
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 2fr);
+    gap: 2rem clamp(2rem, 4vw, 4rem);
+    align-items: start;
+  }
+
+  .principles__list {
+    display: grid;
+    margin: 0;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-top: 1px solid var(--ink);
+  }
+
+  .principles__list > div {
+    padding: 1rem 1.25rem 0.25rem 0;
+  }
+
+  .principles__list > div + div {
+    padding-left: 1.25rem;
+    border-left: 1px solid var(--line);
+  }
+
+  .principles__list dt {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    font-size: 1.3rem;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+  }
+
+  .principles__list dt span[lang="en"] {
+    color: var(--muted);
+    font-size: 1rem;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+  }
+
+  .principles__list dd {
+    margin: 0.5rem 0 0;
+    color: #484844;
+    font-size: 0.95rem;
+    line-height: 1.6;
+    word-break: keep-all;
+  }
+
+  @media (max-width: 60rem) {
+    .principles {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 48rem) {
+    .principles__list {
+      grid-template-columns: 1fr;
+    }
+
+    .principles__list > div,
+    .principles__list > div + div {
+      display: grid;
+      padding: 0.9rem 0;
+      grid-template-columns: 7.5rem minmax(0, 1fr);
+      gap: 1rem;
+      border-left: 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .principles__list dd {
+      margin: 0;
+    }
+  }
+</style>

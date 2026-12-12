@@ -2,10 +2,19 @@ import { readdir, readFile, access } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'parse5';
+import sharp from 'sharp';
 
 const root = fileURLToPath(new URL('../dist/', import.meta.url));
 const origin = 'https://pcugame-lab.github.io';
 const errors = [];
+const previewPath = '/images/people-preview.jpg';
+const previewFile = path.join(root, previewPath);
+const preview = sharp(previewFile);
+const { format, width, height } = await preview.metadata();
+if (format !== 'jpeg' || width !== 1200 || height !== 630) {
+  errors.push(`${previewPath}: 1200×630 JPEG 이미지가 필요합니다.`);
+}
+await preview.raw().toBuffer(); // Verify that the full image decodes, including its pixel data.
 async function walk(directory) {
   const entries = await readdir(directory, {withFileTypes: true});
   return (await Promise.all(entries.map((entry) => entry.isDirectory()
@@ -28,6 +37,14 @@ for (const file of await walk(root)) {
   documents.set(file, {url, nodes: descendants(tree)});
 }
 for (const {url, nodes} of documents.values()) {
+  if (url.startsWith('/people/')) {
+    for (const [attribute, key] of [['property', 'og:image'], ['name', 'twitter:image']]) {
+      const tags = nodes.filter((node) => node.tagName === 'meta' && attr(node, attribute) === key);
+      if (tags.length !== 1 || attr(tags[0], 'content') !== origin + previewPath) {
+        errors.push(`${url}: ${key}에 구성원 미리보기 사진의 전체 주소가 필요합니다.`);
+      }
+    }
+  }
   if (nodes.filter((node) => node.tagName === 'h1').length !== 1) errors.push(`${url}: h1은 한 개여야 합니다.`);
   for (const node of nodes) {
     const href = attr(node, 'href');
@@ -49,7 +66,7 @@ for (const {url, nodes} of documents.values()) {
   }
   const kind = url === '/research/' ? 'research' : url === '/projects/' ? 'projects' : null;
   if (kind) {
-    for (const card of nodes.filter((node) => hasClass(node, 'project-card'))) {
+    for (const card of nodes.filter((node) => hasClass(node, 'activity-card'))) {
       const links = descendants(card).filter((node) => node.tagName === 'a').map((node) => attr(node, 'href'));
       if (links.some((href) => !href?.startsWith(`/${kind}/`) && !href?.startsWith('/people/'))) {
         errors.push(`${url}: 다른 유형의 활동 카드가 있습니다.`);

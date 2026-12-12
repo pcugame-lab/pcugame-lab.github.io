@@ -1,59 +1,267 @@
 ---
+import ProjectVisual from "./ProjectVisual.astro";
 import Hero from "./Hero.astro";
-import ProjectCard from "./ProjectCard.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
-import { getPageContent, getActivities, type ActivityKind } from "../lib/content";
+import { getPageContent, getActivities, getSiteContent, type ActivityKind } from "../lib/content";
 interface Props { kind: ActivityKind }
 const { kind } = Astro.props;
-const [activities, { data: content }] = await Promise.all([getActivities(kind), getPageContent(kind)]);
+const [activities, { data: content }, { data: { accessibility } }] = await Promise.all([
+  getActivities(kind),
+  getPageContent(kind),
+  getSiteContent(),
+]);
+const keywordsLabel = kind === "research" ? accessibility.researchKeywordsLabel : accessibility.projectKeywordsLabel;
+const ongoingCount = activities.filter(({ data }) => data.phase.toLowerCase() === "ongoing").length;
 ---
 <BaseLayout title={content.seo.title} description={content.seo.description}>
   <Hero {...content.hero} />
-  <section class="research-index section">
+  <section class="activity-index section">
     <div class="container">
-      <header class="research-index__header"><p class="eyebrow">{content.listEyebrow}</p></header>
       {activities.length > 0 ? (
-        <div class="research-index__grid">
-          {activities.map((project, index) => <ProjectCard project={project} index={index} />)}
-        </div>
-      ) : <p>{content.emptyLabel}</p>}
+        <>
+          <p class="activity-index__status">
+            <span>{content.countTemplate.replace("{count}", String(activities.length))}</span>
+            {ongoingCount > 0 && (
+              <>
+                <span class="activity-index__separator" aria-hidden="true">/</span>
+                <span class="activity-index__ongoing">
+                  {content.ongoingTemplate.replace("{count}", String(ongoingCount))}
+                </span>
+              </>
+            )}
+          </p>
+          <ul class="activity-grid" role="list">
+            {activities.map(({ id, collection, data, participants }) => (
+              <li class="activity-card">
+                <ProjectVisual visual={data.visual} label={collection === "projects" ? data.code : data.title} cover={data.cover} />
+                <div class="activity-card__body">
+                  <div class="activity-card__meta">
+                    <span>{data.year}</span>
+                    <span class:list={{ "is-ongoing": data.phase.toLowerCase() === "ongoing" }} lang="en">{data.phase}</span>
+                  </div>
+                  <h2><a href={`/${collection}/${id}/`}>{data.title}</a></h2>
+                  <p class="activity-card__summary">{data.summary}</p>
+                  {participants.length > 0 && (
+                    <p class="activity-card__people">
+                      <strong>{accessibility.participantsLabel}</strong> {participants.map(({ data }) => data.name).join(", ")}
+                    </p>
+                  )}
+                  <div class="activity-card__tail">
+                    {data.tags.length > 0 && (
+                      <ul class="activity-card__tags" role="list" aria-label={keywordsLabel}>
+                        {data.tags.map((tag) => <li lang="en">{tag}</li>)}
+                      </ul>
+                    )}
+                    <svg viewBox="0 0 20 20" aria-hidden="true">
+                      <path d="M2 10h15M11 4l6 6-6 6" fill="none" stroke="currentColor" />
+                    </svg>
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : <p class="activity-index__empty">{content.emptyLabel}</p>}
     </div>
   </section>
 </BaseLayout>
 
 <style>
-  .research-index {
-    background: var(--white);
+  .activity-index {
+    background: var(--paper);
   }
 
-  .research-index__header {
-    margin-bottom: clamp(4rem, 8vw, 8rem);
-    padding-bottom: 2rem;
-    border-bottom: 1px solid var(--line);
+  .activity-index__status {
+    display: flex;
+    margin: 0 0 1.25rem;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.75rem;
+    color: var(--muted);
+    font-size: 0.9rem;
+    font-variant-numeric: tabular-nums;
   }
 
-  .research-index__grid {
+  .activity-index__separator {
+    color: var(--line);
+  }
+
+  .activity-index__ongoing::before {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin-right: 0.4em;
+    border-radius: 50%;
+    background: var(--accent);
+    vertical-align: 0.12em;
+    content: "";
+  }
+
+  .activity-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: clamp(4rem, 8vw, 8rem) clamp(1.5rem, 4vw, 5rem);
+    gap: clamp(1.75rem, 3vw, 2.5rem);
   }
 
-  .research-index__grid > :global(:nth-child(even)) {
-    margin-top: clamp(3rem, 8vw, 9rem);
+  .activity-card {
+    position: relative;
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    border: 1px solid var(--line);
+    background: var(--white);
+    transition: border-color 180ms ease;
+  }
+
+  .activity-card:hover {
+    border-color: var(--accent);
+  }
+
+  .activity-card :global(.project-visual) {
+    aspect-ratio: 16 / 10;
+    border: 0;
+  }
+
+  .activity-card__body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    padding: 1.25rem 1.5rem 1.5rem;
+    overflow-wrap: anywhere;
+  }
+
+  .activity-card__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.75rem;
+    color: var(--muted);
+    font-size: 0.85rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .activity-card__meta > span:first-child {
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .is-ongoing::before {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin-right: 0.4em;
+    border-radius: 50%;
+    background: var(--accent);
+    vertical-align: 0.12em;
+    content: "";
+  }
+
+  .activity-card h2 {
+    min-height: calc(1.3em * 2);
+    margin: 0.55rem 0 0;
+    font-size: clamp(1.3rem, 2vw, 1.7rem);
+    font-weight: 600;
+    line-height: 1.3;
+    word-break: keep-all;
+    text-wrap: balance;
+  }
+
+  .activity-card h2 a {
+    text-decoration: none;
+  }
+
+  .activity-card h2 a::after {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    content: "";
+  }
+
+  .activity-card h2 a:focus-visible {
+    outline: none;
+  }
+
+  .activity-card:has(h2 a:focus-visible) {
+    outline: 2px solid var(--ink);
+    outline-offset: 4px;
+  }
+
+  .activity-card__summary {
+    display: -webkit-box;
+    min-height: calc(1.65em * 3);
+    margin: 0.6rem 0 0;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+    color: #484844;
+    line-height: 1.65;
+    word-break: keep-all;
+  }
+
+  .activity-card__people {
+    margin: 0.7rem 0 0;
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+
+  .activity-card__people strong {
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .activity-card__tail {
+    display: flex;
+    margin-top: auto;
+    padding-top: 0.9rem;
+    border-top: 1px solid var(--line);
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.7rem;
+  }
+
+  .activity-card__tags {
+    display: flex;
+    flex-wrap: wrap;
+    color: var(--muted);
+    font-size: 0.8rem;
+  }
+
+  .activity-card__tags li:not(:last-child)::after {
+    margin-inline: 0.5rem;
+    color: var(--line);
+    content: "/";
+  }
+
+  .activity-card__tail svg {
+    width: 1.1rem;
+    margin-left: auto;
+    flex: none;
+    transition: color 180ms ease, transform 250ms var(--ease-out);
+  }
+
+  .activity-card:hover .activity-card__tail svg,
+  .activity-card:focus-within .activity-card__tail svg {
+    color: var(--accent);
+    transform: translateX(0.2rem);
   }
 
   @media (max-width: 48rem) {
-    .research-index__header,
-    .research-index__grid {
+    .activity-grid {
       grid-template-columns: 1fr;
     }
 
-    .research-index__grid {
-      gap: 4rem;
+    .activity-card h2,
+    .activity-card__summary {
+      min-height: 0;
     }
 
-    .research-index__grid > :global(:nth-child(even)) {
-      margin-top: 0;
+    .activity-card__body {
+      padding-inline: 1.15rem;
     }
+  }
+
+  .activity-index__empty {
+    margin: 0;
+    padding-block: 1.5rem;
+    border-block: 1px solid var(--line);
+    color: var(--muted);
   }
 </style>

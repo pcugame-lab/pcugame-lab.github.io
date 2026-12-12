@@ -145,6 +145,12 @@ const { class: className } = Astro.props;
     }
   }
 
+  @media (prefers-reduced-motion: reduce) {
+    .core-mark__rotor {
+      animation: none !important;
+    }
+  }
+
   @keyframes core-mark-rotate-clockwise {
     to {
       transform: rotate(1turn);

@@ -5,7 +5,13 @@
   --ink: #050505;
   --paper: #f5f5f2;
   --white: #ffffff;
+  --accent: #2554e8;
+  --accent-dark: #6c92ff;
   --muted: #6d6d68;
+  /* Secondary text on --ink; at least 4.5:1 on #050505 and #121212. */
+  --muted-dark: #8f8f8a;
+  /* Floor for small labels: about 0.72rem on the 16px root, 0.6rem on the 20px desktop root. */
+  --text-label: max(0.6rem, 11.5px);
   --line: #d5d5cf;
   --line-dark: #30302e;
   --hero-title-size: clamp(3.06rem, 7.5vw, 8.4rem);
@@ -23,7 +29,6 @@
 }
 
 html {
-  min-width: 20rem;
   scroll-behavior: smooth;
   scroll-padding-top: calc(var(--header-height) + 1rem);
 }
@@ -35,7 +40,6 @@ html {
 }
 
 body {
-  min-width: 20rem;
   min-height: 100vh;
   background: var(--paper);
 }
@@ -87,7 +91,18 @@ a {
 }
 
 .section {
-  padding-block: clamp(5.5rem, 10vw, 10rem);
+  padding-block: clamp(3.5rem, 6vw, 5.5rem);
+}
+
+/* 섹션 제목: 홈과 하위 페이지가 같은 크기를 씁니다. 큰 글씨는 첫 화면에만 둡니다. */
+.section-title {
+  margin: 0;
+  font-size: clamp(1.5rem, 2.4vw, 2.25rem);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  word-break: keep-all;
+  text-wrap: balance;
 }
 
 .section--compact {
@@ -97,34 +112,6 @@ a {
 .section--dark {
   color: var(--white);
   background: var(--ink);
-}
-
-.eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.7rem;
-  margin: 0;
-  font-size: 0.7rem;
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-
-.eyebrow::before {
-  width: 0.45rem;
-  height: 0.45rem;
-  border-radius: 50%;
-  background: currentColor;
-  content: "";
-}
-
-.display-title {
-  margin: 0;
-  font-size: clamp(3.25rem, 9vw, 10.5rem);
-  font-weight: 700;
-  line-height: 0.86;
-  letter-spacing: -0.075em;
 }
 
 .text-link {
@@ -147,27 +134,36 @@ a {
   transition: transform 300ms var(--ease-out);
 }
 
+.text-link:hover {
+  border-bottom-color: var(--accent);
+}
+
+.hero__link:hover,
+.not-found .text-link:hover {
+  border-bottom-color: var(--accent-dark);
+}
+
 .text-link:hover svg {
   transform: translateX(0.4rem);
 }
 
 .prose {
-  font-size: clamp(1.05rem, 1.4vw, 1.3rem);
+  font-size: clamp(1rem, 1.15vw, 1.1rem);
   line-height: 1.85;
   word-break: keep-all;
 }
 
 .prose > * {
-  max-width: 48rem;
+  max-width: 46rem;
 }
 
 .prose h2 {
-  max-width: 58rem;
-  margin: clamp(4rem, 8vw, 8rem) 0 1.5rem;
-  font-size: clamp(2rem, 4.2vw, 4.75rem);
+  margin: clamp(2.75rem, 4.5vw, 4rem) 0 1rem;
+  font-size: clamp(1.35rem, 1.9vw, 1.75rem);
   font-weight: 600;
-  line-height: 1.03;
-  letter-spacing: -0.055em;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
 }
 
 .prose h2:first-child {
@@ -177,6 +173,75 @@ a {
 .prose p {
   margin: 0 0 1.4rem;
   color: #393936;
+}
+
+.prose ul {
+  margin: 0 0 1.4rem;
+  padding-left: 1.35rem;
+  list-style: disc;
+}
+
+.prose ol {
+  margin: 0 0 1.4rem;
+  padding-left: 1.5rem;
+  list-style: decimal;
+}
+
+.prose li {
+  margin-bottom: 0.45rem;
+  color: #393936;
+}
+
+.prose li::marker {
+  color: var(--muted);
+}
+
+.prose li > p {
+  margin-bottom: 0.45rem;
+}
+
+.prose a {
+  color: var(--ink);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 0.25em;
+  transition: text-decoration-color 180ms ease, color 180ms ease;
+}
+
+.prose a:hover {
+  text-decoration-color: var(--accent);
+}
+
+.prose blockquote {
+  margin: 1.75rem 0;
+  padding: 0.25rem 0 0.25rem 1.25rem;
+  border-left: 2px solid var(--accent);
+  color: var(--muted);
+}
+
+.prose blockquote p {
+  color: inherit;
+}
+
+.prose code {
+  padding: 0.12em 0.38em;
+  border-radius: 3px;
+  background: rgb(5 5 5 / 6%);
+  font-size: 0.88em;
+}
+
+.prose pre code {
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  font-size: inherit;
+}
+
+.prose hr {
+  margin: 2.5rem 0;
+  border: 0;
+  border-top: 1px solid var(--line);
 }
 
 .prose strong {
@@ -209,11 +274,7 @@ a {
   }
 
   .section {
-    padding-block: 5rem;
-  }
-
-  .display-title {
-    letter-spacing: -0.065em;
+    padding-block: 3.5rem;
   }
 
   .prose {

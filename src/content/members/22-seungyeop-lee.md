@@ -8,11 +8,11 @@ interests:
   - "Visual Design"
 positions:
   - year: 2026
-    role: "Developer"
+    role: "Researcher"
     group: "Undergraduate"
     level: "member"
   - year: 2025
-    role: "Developer"
+    role: "Researcher"
     group: "Undergraduate"
     level: "member"
 github: "https://github.com/200307LSY"

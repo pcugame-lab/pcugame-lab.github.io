@@ -7,14 +7,16 @@ interface Props {
   visual: Visual;
   label: string;
   cover?: { src: string; alt: string; width: number; height: number };
+  /** Above-the-fold use (detail pages): load the cover right away. */
+  eager?: boolean;
 }
 
-const { visual, label, cover } = Astro.props;
+const { visual, label, cover, eager = false } = Astro.props;
 const { data: content } = await getSiteContent();
 ---
 
 <div class:list={["project-visual", cover ? "project-visual--screenshot" : `project-visual--${visual}`]}>
-  {cover && <img src={cover.src} alt={cover.alt} width={cover.width} height={cover.height} loading="lazy" decoding="async" />}
+  {cover && <img src={cover.src} alt={cover.alt} width={cover.width} height={cover.height} loading={eager ? "eager" : "lazy"} fetchpriority={eager ? "high" : undefined} decoding="async" />}
   {!cover && <span class="sr-only">{label} {content.accessibility.projectVisualSuffix}</span>}
   {
     !cover && visual === "orbit" && (
@@ -57,7 +59,7 @@ const { data: content } = await getSiteContent();
       </svg>
     )
   }
-  {!cover && <span class="project-visual__label">{content.site.shortName} / {label}</span>}
+  {!cover && <span class="project-visual__label" aria-hidden="true">{content.site.shortName} / {label}</span>}
 </div>
 
 <style>
@@ -131,22 +133,31 @@ const { data: content } = await getSiteContent();
     position: absolute;
     right: 1rem;
     bottom: 0.85rem;
-    color: #777;
-    font-size: 0.52rem;
+    color: var(--muted-dark);
+    font-size: var(--text-label);
     font-weight: 700;
     letter-spacing: 0.1em;
     text-transform: uppercase;
   }
 
-  :global(a:hover) .project-visual--orbit .orbit-tilt {
+  :global(a:hover) .project-visual--orbit .orbit-tilt,
+  :global(.activity-row:hover) .project-visual--orbit .orbit-tilt,
+  :global(.activity-spotlight:hover) .project-visual--orbit .orbit-tilt,
+  :global(.activity-card:hover) .project-visual--orbit .orbit-tilt {
     transform: rotate(18deg);
   }
 
-  :global(a:hover) .project-visual--grid rect {
+  :global(a:hover) .project-visual--grid rect,
+  :global(.activity-row:hover) .project-visual--grid rect,
+  :global(.activity-spotlight:hover) .project-visual--grid rect,
+  :global(.activity-card:hover) .project-visual--grid rect {
     transform: rotate(8deg) scale(0.88);
   }
 
-  :global(a:hover) .project-visual--wave .wave-offset {
+  :global(a:hover) .project-visual--wave .wave-offset,
+  :global(.activity-row:hover) .project-visual--wave .wave-offset,
+  :global(.activity-spotlight:hover) .project-visual--wave .wave-offset,
+  :global(.activity-card:hover) .project-visual--wave .wave-offset {
     transform: translateY(-1.2rem);
   }
 

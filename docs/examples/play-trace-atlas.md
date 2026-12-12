@@ -2,7 +2,6 @@
 title: "플레이 흔적 지도"
 titleEn: "Play Trace Atlas"
 summary: "플레이 과정에 남은 움직임과 선택의 흔적을 시각화해, 숫자만으로 보이지 않던 경험의 맥락을 발견합니다."
-code: "R—03"
 year: "2026"
 phase: "Exploration"
 tags:
@@ -11,7 +10,6 @@ tags:
   - "Creative Tool"
 visual: "wave"
 featured: true
-order: 3
 ---
 
 ## 질문

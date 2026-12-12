@@ -1,4 +1,5 @@
 ---
+import ExternalArrow from "./ExternalArrow.astro";
 import { getSiteContent } from "../lib/content";
 
 const { data: content } = await getSiteContent();
@@ -12,13 +13,15 @@ const copyright = footer.copyrightTemplate
 <footer class="site-footer">
   <div class="site-footer__top container">
     <div class="footer-intro">
-      <p class="eyebrow">{footer.eyebrow}</p>
       <p class="footer-intro__title">
         {
           footer.titleLines.map((line, index) => (
             <>{index > 0 && <br />}{line}</>
           ))
         }
+      </p>
+      <p class="footer-wordmark">
+        {wordmark.map((word) => <span>{word}</span>)}
       </p>
     </div>
 
@@ -37,15 +40,24 @@ const copyright = footer.copyrightTemplate
       <div>
         <p>{footer.connectLabel}</p>
         <a href={site.github} target="_blank" rel="noreferrer">
-          <span>↗</span>
           {footer.githubLabel}
+          <ExternalArrow />
         </a>
+        <a href={footer.departmentUrl} target="_blank" rel="noreferrer">
+          {footer.departmentLabel}
+          <ExternalArrow />
+        </a>
+        {
+          footer.contacts.map(({ label, email }) => (
+            <a class="footer-links__contact" href={`mailto:${email}`}>
+              <span>{label}</span>
+              {email}
+            </a>
+          ))
+        }
+        <small class="footer-links__note">{footer.locationNote}</small>
       </div>
     </div>
-  </div>
-
-  <div class="footer-wordmark container" aria-label={wordmark.join(" ")}>
-    {wordmark.map((word) => <span>{word}</span>)}
   </div>
 
   <div class="site-footer__bottom container">
@@ -53,6 +65,9 @@ const copyright = footer.copyrightTemplate
     <p>{footer.tagline}</p>
     <a href="#top" aria-label={footer.backToTopAriaLabel}>
       {footer.backToTopLabel}
+      <svg viewBox="0 0 12 12" aria-hidden="true">
+        <path d="M6 10V2M2.5 5.5 6 2l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.25" />
+      </svg>
     </a>
   </div>
 </footer>
@@ -68,18 +83,26 @@ const copyright = footer.copyrightTemplate
 
   .site-footer__top {
     display: grid;
-    padding-block: clamp(4.5rem, 8vw, 8rem);
+    padding-block: clamp(3.5rem, 6vw, 5.5rem);
     grid-template-columns: minmax(0, 1.3fr) minmax(20rem, 0.7fr);
     gap: 5rem;
   }
 
+  .footer-intro {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: clamp(1.5rem, 3vw, 2.5rem);
+  }
+
   .footer-intro__title {
     max-width: 55rem;
-    margin: 2.5rem 0 0;
-    font-size: clamp(2.7rem, 6.4vw, 7.5rem);
+    margin: 0;
+    font-size: clamp(1.6rem, 2.8vw, 2.5rem);
     font-weight: 600;
-    line-height: 0.97;
-    letter-spacing: -0.065em;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    word-break: keep-all;
   }
 
   .footer-links {
@@ -99,8 +122,8 @@ const copyright = footer.copyrightTemplate
     margin: 0 0 1rem;
     padding-bottom: 0.8rem;
     border-bottom: 1px solid var(--line-dark);
-    color: #777;
-    font-size: 0.62rem;
+    color: var(--muted-dark);
+    font-size: var(--text-label);
     font-weight: 700;
     letter-spacing: 0.1em;
     text-transform: uppercase;
@@ -109,13 +132,21 @@ const copyright = footer.copyrightTemplate
   .footer-links a {
     display: flex;
     padding-block: 0.45rem;
+    align-items: center;
     gap: 0.6rem;
     color: #ccc;
     font-size: 0.78rem;
     font-weight: 700;
     letter-spacing: 0.06em;
     text-decoration: none;
-    text-transform: uppercase;
+  }
+
+  .footer-links__note {
+    margin-top: 0.75rem;
+    color: var(--muted-dark);
+    font-size: var(--text-label);
+    line-height: 1.5;
+    word-break: keep-all;
   }
 
   .footer-links a:hover {
@@ -123,30 +154,36 @@ const copyright = footer.copyrightTemplate
   }
 
   .footer-links a span {
-    color: #666;
-    font-size: 0.6rem;
+    color: var(--muted-dark);
+    font-size: var(--text-label);
   }
 
+  .footer-links__contact {
+    letter-spacing: 0.01em;
+    font-weight: 500;
+  }
+
+  .footer-links__contact span {
+    flex: none;
+    white-space: nowrap;
+  }
+
+  /* The lab name as a signature: quiet tone under the slogan, last word outlined. */
   .footer-wordmark {
     display: flex;
-    padding-block: 1.2rem 2.5rem;
-    flex-direction: column;
-    align-items: flex-start;
-    border-top: 1px solid var(--line-dark);
-    font-size: clamp(4rem, 11.2vw, 13rem);
+    margin: 0;
+    flex-wrap: wrap;
+    gap: 0 0.28em;
+    color: var(--muted-dark);
+    font-size: clamp(1.75rem, 3.2vw, 3rem);
     font-weight: 700;
-    line-height: 0.78;
-    letter-spacing: -0.085em;
-  }
-
-  .footer-wordmark > span {
-    display: block;
+    line-height: 1;
+    letter-spacing: -0.04em;
   }
 
   .footer-wordmark > span:last-child {
-    margin-top: 0.25em;
     color: transparent;
-    -webkit-text-stroke: 1px #555;
+    -webkit-text-stroke: 1px var(--muted-dark);
   }
 
   .site-footer__bottom {
@@ -155,8 +192,8 @@ const copyright = footer.copyrightTemplate
     grid-template-columns: repeat(3, 1fr);
     gap: 1rem;
     border-top: 1px solid var(--line-dark);
-    color: #777;
-    font-size: 0.62rem;
+    color: var(--muted-dark);
+    font-size: var(--text-label);
     font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -171,8 +208,16 @@ const copyright = footer.copyrightTemplate
   }
 
   .site-footer__bottom a {
+    display: inline-flex;
+    align-items: center;
     justify-self: end;
+    gap: 0.4rem;
     text-decoration: none;
+  }
+
+  .site-footer__bottom a svg {
+    width: 0.75rem;
+    flex: none;
   }
 
   @media (max-width: 48rem) {

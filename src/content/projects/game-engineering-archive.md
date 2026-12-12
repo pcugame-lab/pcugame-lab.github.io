@@ -16,9 +16,19 @@ visual: "grid"
 cover:
   src: "/images/projects/game-engineering-archive/home-2x.webp"
   alt: "게임공학과 프로젝트 아카이브의 메인 화면과 연도별 졸업작품 전시회 목록"
-  width: 1600
-  height: 900
+  width: 2048
+  height: 1152
 featured: true
+links:
+  - label: "아카이브 바로가기"
+    href: "https://pcugame.github.io/"
+    kind: "demo"
+  - label: "소스 코드 저장소"
+    href: "https://github.com/pcugame/pcugame.github.io-infra"
+    kind: "repo"
+  - label: "설치·운영 가이드"
+    href: "https://github.com/pcugame/pcugame.github.io-infra/tree/main/docs/guide"
+    kind: "docs"
 ---
 
 ## 프로젝트 개요
@@ -32,7 +42,7 @@ UCM 계정을 통해 학생의 신원을 인증하고, 업로드 / 다운로드 
 ## 전시 UI
 
 <figure>
-  <img src="/images/projects/game-engineering-archive/exhibition-2x.webp" alt="2025 졸업작품 전시회의 검색창과 게임 포스터 목록" width="1600" height="900" loading="lazy" decoding="async" />
+  <img src="/images/projects/game-engineering-archive/exhibition-2x.webp" alt="2025 졸업작품 전시회의 검색창과 게임 포스터 목록" width="2048" height="1152" loading="lazy" decoding="async" />
   <figcaption>2025 졸업작품 전시회.</figcaption>
 </figure>
 

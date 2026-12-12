@@ -8,7 +8,7 @@ interests:
   - "Game Design"
 positions:
   - year: 2026
-    role: "Member"
+    role: "Researcher"
     group: "Undergraduate"
     level: "member"
 github: "https://github.com/swjswee-del"

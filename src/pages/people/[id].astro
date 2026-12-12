@@ -1,8 +1,10 @@
 ---
 import { render, type CollectionEntry } from "astro:content";
 import BaseLayout from "../../layouts/BaseLayout.astro";
-import ProjectCard from "../../components/ProjectCard.astro";
+import ActivityList from "../../components/ActivityList.astro";
+import ExternalArrow from "../../components/ExternalArrow.astro";
 import { getMembers, getMemberActivities, getPageContent } from "../../lib/content";
+import { getMemberMonogram } from "../../lib/member-monogram";
 export async function getStaticPaths() {
   return (await getMembers()).map((member) => ({params: {id: member.id}, props: {member}}));
 }
@@ -13,54 +15,247 @@ const [{Content}, activities, {data: content}] = await Promise.all([
   render(member), getMemberActivities(member.id), getPageContent("people"),
 ]);
 const history = [...data.positions].sort((a, b) => b.year - a.year);
+const profileLinks = [
+  { href: data.github, label: content.memberLinks.github, external: true },
+  { href: data.website, label: content.memberLinks.website, external: true },
+  { href: data.email ? `mailto:${data.email}` : undefined, label: content.memberLinks.email, external: false },
+].filter(({ href }) => href);
+// 참여한 활동이 있는 종류만 보여 줍니다.
+const groups = (["research", "projects"] as const)
+  .map((kind) => ({
+    kind,
+    title: kind === "research" ? content.profile.researchLabel : content.profile.projectsLabel,
+    items: activities[kind],
+  }))
+  .filter(({ items }) => items.length > 0);
 ---
 <BaseLayout title={data.name} description={`${data.name}의 연구 및 프로젝트 참여 이력`}>
-  <section class="profile section section--dark" id="top">
+  <section class="profile" id="top">
     <div class="container">
-      <a href="/people/">← {content.profile.backLabel}</a>
+      <a class="profile__back" href="/people/">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M18 10H3M9 4l-6 6 6 6" fill="none" stroke="currentColor"></path></svg>
+        {content.profile.backLabel}
+      </a>
       <div class="profile__intro">
-        <img src={data.photo ?? "/lcl-logo.svg"} alt="" />
-        <div>
-          <p>{data.nameEn}</p>
+        {data.photo ? <img src={data.photo} alt="" /> : <span class="profile__monogram" aria-hidden="true">{getMemberMonogram(member)}</span>}
+        <div class="profile__text">
+          <p class="profile__name-en" lang="en">{data.nameEn}</p>
           <h1>{data.name}</h1>
           <div class="profile__bio"><Content /></div>
-          <ul class="profile__tags">{data.interests.map((interest) => <li>{interest}</li>)}</ul>
-          <div class="profile__links">
-            {data.github && <a href={data.github} target="_blank" rel="noreferrer">{content.memberLinks.github} ↗</a>}
-            {data.website && <a href={data.website} target="_blank" rel="noreferrer">{content.memberLinks.website} ↗</a>}
-            {data.email && <a href={`mailto:${data.email}`}>{content.memberLinks.email}</a>}
-          </div>
+          {data.interests.length > 0 && (
+            <ul class="profile__tags" role="list">{data.interests.map((interest) => <li>{interest}</li>)}</ul>
+          )}
+          {profileLinks.length > 0 && (
+            <ul class="profile__links" role="list">
+              {profileLinks.map(({ href, label, external }) => (
+                <li>
+                  <a href={href} target={external ? "_blank" : undefined} rel={external ? "noreferrer" : undefined}>
+                    {label}
+                    <ExternalArrow />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
+          <h2 class="profile__history-title">{content.profile.historyLabel}</h2>
+          <ul class="profile__history" role="list">
+            {history.map((position) => <li><strong>{position.year}</strong><span lang="en">{position.role}</span><span lang="en">{position.group}</span></li>)}
+          </ul>
         </div>
       </div>
-      <h2>{content.profile.historyLabel}</h2>
-      <ul class="profile__history">
-        {history.map((position) => <li><strong>{position.year}</strong><span>{position.role}</span><span>{position.group}</span></li>)}
-      </ul>
     </div>
   </section>
-  {(["research", "projects"] as const).map((kind) => (
-    <section class="section">
+  {groups.map(({ kind, title, items }) => (
+    <section class="profile-activity section" aria-labelledby={`${kind}-title`}>
       <div class="container">
-        <h2 class="activity-heading">{kind === "research" ? content.profile.researchLabel : content.profile.projectsLabel}</h2>
-        {activities[kind].length > 0 ? <div class="activity-grid">
-          {activities[kind].map((project, index) => <ProjectCard project={project} index={index} />)}
-        </div> : <p>{kind === "research" ? content.profile.emptyResearchLabel : content.profile.emptyProjectsLabel}</p>}
+        <h2 id={`${kind}-title`} class="section-title profile-activity__title">{title}</h2>
+        <ActivityList items={items} />
       </div>
     </section>
   ))}
 </BaseLayout>
 <style>
-  a { color: inherit; text-underline-offset: .25em; }
-  .profile__intro { display: grid; grid-template-columns: minmax(10rem, 18rem) 1fr; gap: clamp(2rem, 5vw, 5rem); margin-block: 4rem; align-items: start; }
-  img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; }
-  h1 { margin-block: .5rem 2rem; font-size: clamp(3rem, 7vw, 6rem); }
-  h2 { font-size: clamp(1.5rem, 3vw, 2.5rem); }
-  .profile__bio { line-height: 1.8; }
-  .profile__tags, .profile__links { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 1.5rem; }
-  .profile__tags { color: #aaa; }
-  .profile__history { margin-top: 1.5rem; }
-  .profile__history li { display: flex; flex-wrap: wrap; gap: 1rem 2rem; border-top: 1px solid #444; padding-block: 1rem; }
-  .activity-heading { margin-bottom: 3rem; }
-  .activity-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3rem; }
-  @media (max-width: 48rem) { .profile__intro, .activity-grid { grid-template-columns: 1fr; } img { max-width: 16rem; } }
+  /* 첫 화면: 홈과 같은 낮은 검은 띠에 사진, 이름, 소개, 직책 이력을 함께 둡니다. */
+  .profile {
+    padding-block: clamp(1.75rem, 3vw, 2.75rem) clamp(2.5rem, 4vw, 3.5rem);
+    color: var(--white);
+    background: var(--ink);
+  }
+
+  .profile a {
+    color: inherit;
+    text-underline-offset: 0.25em;
+  }
+
+  .profile .profile__back {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    gap: 0.5rem;
+    color: #c9c9c4;
+    font-size: 0.9rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .profile__back svg {
+    width: 1rem;
+  }
+
+  .profile__back:hover {
+    text-decoration: underline;
+  }
+
+  .profile__intro {
+    display: grid;
+    margin-top: clamp(1rem, 2vw, 1.75rem);
+    grid-template-columns: minmax(9rem, 14rem) minmax(0, 1fr);
+    gap: clamp(1.5rem, 4vw, 3.5rem);
+    align-items: start;
+  }
+
+  .profile__intro > img,
+  .profile__monogram {
+    width: 100%;
+    aspect-ratio: 3 / 4;
+    object-fit: cover;
+    object-position: 50% 20%;
+  }
+
+  .profile__intro > img {
+    border: 1px solid var(--line-dark);
+    background: #141414;
+  }
+
+  .profile__monogram {
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--line-dark);
+    color: var(--muted-dark);
+    font-size: 2.25rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+  }
+
+  .profile__text {
+    max-width: 44rem;
+  }
+
+  .profile__name-en {
+    margin: 0;
+    color: var(--muted-dark);
+    font-size: 0.95rem;
+  }
+
+  h1 {
+    margin: 0.35rem 0 1rem;
+    font-size: clamp(2.4rem, 4.4vw, 4rem);
+    font-weight: 700;
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+  }
+
+  .profile__bio {
+    color: #c4c4bf;
+    line-height: 1.75;
+    word-break: keep-all;
+  }
+
+  .profile__bio :global(p) {
+    margin: 0;
+  }
+
+  .profile__tags {
+    display: flex;
+    margin-top: 1rem;
+    flex-wrap: wrap;
+    color: var(--muted-dark);
+    font-size: 0.9rem;
+  }
+
+  .profile__tags li:not(:last-child)::after {
+    margin-inline: 0.5rem;
+    color: var(--line-dark);
+    content: "/";
+  }
+
+  .profile__links {
+    display: flex;
+    margin-top: 0.75rem;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+  }
+
+  .profile__links a {
+    display: inline-flex;
+    min-height: 2.25rem;
+    padding: 0.45rem 0.85rem;
+    align-items: center;
+    gap: 0.45rem;
+    border: 1px solid var(--line-dark);
+    background: rgb(255 255 255 / 3%);
+    font-size: 0.85rem;
+    font-weight: 500;
+    line-height: 1.4;
+    text-decoration: none;
+    transition: border-color 180ms ease, background-color 180ms ease;
+  }
+
+  .profile__links a:hover {
+    border-color: var(--accent-dark);
+    background: rgb(255 255 255 / 8%);
+  }
+
+  .profile__links a:focus-visible {
+    outline-color: var(--white);
+  }
+
+  .profile__history-title {
+    margin: 2rem 0 0;
+    color: var(--muted-dark);
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+
+  .profile__history {
+    margin-top: 0.5rem;
+  }
+
+  .profile__history li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.5rem;
+    padding-block: 0.7rem;
+    border-top: 1px solid var(--line-dark);
+    color: #c4c4bf;
+    font-size: 0.95rem;
+  }
+
+  .profile__history strong {
+    color: var(--white);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .profile-activity {
+    background: var(--paper);
+  }
+
+  .profile-activity + .profile-activity {
+    padding-top: 0;
+  }
+
+  .profile-activity__title {
+    margin-bottom: clamp(1.25rem, 2vw, 1.75rem);
+  }
+
+  @media (max-width: 48rem) {
+    .profile__intro {
+      grid-template-columns: 1fr;
+    }
+
+    .profile__intro > img,
+    .profile__monogram {
+      max-width: 11rem;
+    }
+  }
 </style>

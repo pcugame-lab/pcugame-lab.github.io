@@ -1,44 +1,49 @@
 ---
 import { render } from "astro:content";
 import ActivityParticipants from "./ActivityParticipants.astro";
+import ExternalArrow from "./ExternalArrow.astro";
+import PageToc from "./PageToc.astro";
 import ProjectVisual from "./ProjectVisual.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
-import { getPageContent, getActivities, type Activity } from "../lib/content";
+import { getPageContent, getActivities, getSiteContent, type Activity } from "../lib/content";
 
 interface Props {
   project: Activity;
 }
 
 const { project } = Astro.props;
-const { Content } = await render(project);
-const [projects, { data: content }] = await Promise.all([
+const projectCode = project.collection === "projects" ? project.data.code : undefined;
+const { links = [] } = project.data;
+const { Content, headings } = await render(project);
+const [projects, { data: content }, { data: siteContent }] = await Promise.all([
   getActivities(project.collection),
   getPageContent(project.collection),
+  getSiteContent(),
 ]);
 const currentIndex = projects.findIndex(({ id }) => id === project.id);
 const nextProject = projects.length > 1 ? projects[(currentIndex + 1) % projects.length] : undefined;
+const keywordsLabel = project.collection === "research"
+  ? siteContent.accessibility.researchKeywordsLabel
+  : siteContent.accessibility.projectKeywordsLabel;
 ---
 
 <BaseLayout title={project.data.title} description={project.data.summary}>
   <article class="project-detail">
-    <header class="project-detail__hero" id="top">
+    <header class:list={["project-detail__hero", { "project-detail__hero--overlap": !project.data.cover }]} id="top">
       <div class="container">
-        <div class="project-detail__crumb">
+        <p class="project-detail__crumb">
           <a href={`/${project.collection}/`}>{content.detail.breadcrumbLabel}</a>
-          <span>/</span>
-          <span>{project.data.code}</span>
-        </div>
+          {projectCode && <><span aria-hidden="true">/</span><span>{projectCode}</span></>}
+        </p>
 
         <div class="project-detail__title">
-          <div>
-            <p>{project.data.titleEn}</p>
-            <h1 data-fit-title>{project.data.title}</h1>
-          </div>
-          <span>{project.data.code}</span>
+          <p lang="en">{project.data.titleEn}</p>
+          <h1 data-fit-title>{project.data.title}</h1>
         </div>
 
         <div class="project-detail__summary">
-          <div>
+          <p>{project.data.summary}</p>
+          <div class="project-detail__meta">
             <dl>
               <div>
                 <dt>{content.detail.yearLabel}</dt>
@@ -46,28 +51,40 @@ const nextProject = projects.length > 1 ? projects[(currentIndex + 1) % projects
               </div>
               <div>
                 <dt>{content.detail.statusLabel}</dt>
-                <dd>{project.data.phase}</dd>
+                <dd class:list={{ "phase--ongoing": project.data.phase.toLowerCase() === "ongoing" }} lang="en">{project.data.phase}</dd>
               </div>
             </dl>
             <ActivityParticipants participants={project.participants} />
+            <ul class="project-detail__tags" role="list" aria-label={keywordsLabel}>
+              {project.data.tags.map((tag) => <li lang="en">{tag}</li>)}
+            </ul>
+            {links.length > 0 && (
+              <div class="project-detail__links">
+                {links.map(({ label, href }, index) => (
+                  <a
+                    class:list={["project-detail__link", { "project-detail__link--primary": index === 0 }]}
+                    href={href}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {label}
+                    <ExternalArrow />
+                  </a>
+                ))}
+              </div>
+            )}
           </div>
-          <p>{project.data.summary}</p>
         </div>
       </div>
     </header>
 
     <div class:list={["project-detail__visual", "container", { "project-detail__visual--screenshot": project.data.cover }]}>
-      <ProjectVisual visual={project.data.visual} label={project.data.code} cover={project.data.cover} />
+      <ProjectVisual visual={project.data.visual} label={projectCode ?? project.data.title} cover={project.data.cover} eager />
     </div>
 
     <section class="project-detail__content section">
       <div class="project-detail__content-inner container">
-        <aside>
-          <p class="eyebrow">{content.detail.noteLabel}</p>
-          <ul>
-            {project.data.tags.map((tag) => <li>{tag}</li>)}
-          </ul>
-        </aside>
+        <PageToc headings={headings} />
         <div class="prose">
           <Content />
         </div>
@@ -77,17 +94,20 @@ const nextProject = projects.length > 1 ? projects[(currentIndex + 1) % projects
 
   {
     nextProject && (
-      <a
-        class="next-project"
-        href={`/${project.collection}/${nextProject.id}/`}
-        aria-label={`${content.detail.nextAriaPrefix} ${nextProject.data.title}`}
-      >
+      <nav class="next-project" aria-label={content.detail.nextLabel}>
         <div class="container">
-          <span>{content.detail.nextLabel} / {nextProject.data.code}</span>
-          <strong>{nextProject.data.title}</strong>
-          <i aria-hidden="true">→</i>
+          <a
+            href={`/${project.collection}/${nextProject.id}/`}
+            aria-label={`${content.detail.nextAriaPrefix} ${nextProject.data.title}`}
+          >
+            <span lang="en">{content.detail.nextLabel}{nextProject.collection === "projects" && ` / ${nextProject.data.code}`}</span>
+            <strong>{nextProject.data.title}</strong>
+            <svg viewBox="0 0 20 20" aria-hidden="true">
+              <path d="M2 10h15M11 4l6 6-6 6" fill="none" stroke="currentColor"></path>
+            </svg>
+          </a>
         </div>
-      </a>
+      </nav>
     )
   }
 </BaseLayout>
@@ -133,126 +153,195 @@ const nextProject = projects.length > 1 ? projects[(currentIndex + 1) % projects
 
 <style>
   .project-detail {
+    --overlap: clamp(2.5rem, 4.5vw, 4rem);
     background: var(--paper);
   }
 
+  /* 첫 화면: 홈과 같은 낮은 검은 띠. 경로 → 제목 → 요약·정보 순서입니다. */
   .project-detail__hero {
-    padding-block: clamp(2rem, 5vw, 5rem) clamp(5rem, 10vw, 10rem);
+    padding-block: clamp(1.75rem, 3vw, 2.75rem) clamp(2rem, 3.5vw, 3rem);
     color: var(--white);
     background: var(--ink);
   }
 
+  /* 선 그림 이미지는 아래쪽 절반을 검은 띠에 걸쳐 둡니다. */
+  .project-detail__hero--overlap {
+    padding-bottom: calc(var(--overlap) + clamp(2rem, 3.5vw, 3rem));
+  }
+
   .project-detail__crumb {
     display: flex;
+    margin: 0;
     gap: 0.65rem;
-    color: #777;
-    font-size: 0.62rem;
-    font-weight: 700;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
+    color: var(--muted-dark);
+    font-size: 0.9rem;
+    font-weight: 500;
   }
 
   .project-detail__crumb a {
-    color: #bbb;
+    color: #c9c9c4;
+    font-weight: 600;
     text-decoration: none;
   }
 
+  .project-detail__crumb a:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+
   .project-detail__title {
-    display: grid;
-    margin-top: clamp(5rem, 10vw, 10rem);
-    align-items: end;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 2rem;
+    min-width: 0;
+    margin-top: clamp(1.5rem, 3vw, 2.75rem);
   }
 
   .project-detail__title p {
-    margin: 0 0 0.7rem;
-    color: #888;
-    font-size: clamp(1rem, 1.8vw, 1.5rem);
-    font-style: italic;
-  }
-
-  .project-detail__title > div {
-    min-width: 0;
+    margin: 0 0 0.6rem;
+    color: var(--muted-dark);
+    font-size: clamp(0.9rem, 1.1vw, 1.05rem);
+    line-height: 1.5;
+    text-wrap: pretty;
   }
 
   h1 {
-    max-width: 90rem;
+    max-width: 64rem;
     margin: 0;
-    font-size: var(--hero-title-size);
-    font-weight: 600;
+    font-size: clamp(2.2rem, 4.2vw, 3.75rem);
+    font-weight: 700;
     line-height: 1.15;
-    letter-spacing: -0.055em;
+    letter-spacing: -0.02em;
     word-break: keep-all;
     overflow-wrap: anywhere;
     text-wrap: balance;
   }
 
-  .project-detail__title > span {
-    color: #555;
-    font-size: clamp(2rem, 5vw, 5rem);
-    font-weight: 700;
-    letter-spacing: -0.06em;
-  }
-
   .project-detail__summary {
     display: grid;
-    margin-top: clamp(4rem, 8vw, 8rem);
-    padding-top: 2rem;
+    margin-top: clamp(1.5rem, 2.75vw, 2.5rem);
     align-items: start;
-    grid-template-columns: 1fr 1fr;
-    gap: 3rem;
-    border-top: 1px solid var(--line-dark);
-  }
-
-  .project-detail__summary dl {
-    display: grid;
-    max-width: 25rem;
-    margin: 0;
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .project-detail__summary dt {
-    margin-bottom: 0.7rem;
-    color: #666;
-    font-size: 0.56rem;
-    font-weight: 700;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-  }
-
-  .project-detail__summary dd {
-    margin: 0;
-    color: #aaa;
-    font-size: 0.85rem;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    gap: 1.5rem clamp(2rem, 5vw, 5rem);
   }
 
   .project-detail__summary > p {
     max-width: 40rem;
     margin: 0;
-    justify-self: end;
-    color: #c3c3be;
-    font-size: clamp(1.1rem, 1.8vw, 1.5rem);
-    line-height: 1.7;
+    color: #c4c4bf;
+    font-size: clamp(1rem, 1.2vw, 1.1rem);
+    line-height: 1.75;
     word-break: keep-all;
   }
 
+  .project-detail__meta {
+    padding-left: clamp(1.25rem, 2vw, 2rem);
+    border-left: 1px solid var(--line-dark);
+    color: #c4c4bf;
+    font-size: 0.9rem;
+  }
+
+  .project-detail__meta dl {
+    display: flex;
+    margin: 0;
+    flex-wrap: wrap;
+    gap: 0.5rem 2rem;
+  }
+
+  .project-detail__meta dl > div {
+    display: flex;
+    gap: 0.6rem;
+  }
+
+  .project-detail__meta dt {
+    color: var(--muted-dark);
+  }
+
+  .project-detail__meta dd {
+    margin: 0;
+  }
+
+  .phase--ongoing::before {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin-right: 0.4em;
+    border-radius: 50%;
+    background: var(--accent-dark);
+    vertical-align: 0.12em;
+    content: "";
+  }
+
+  .project-detail__meta :global(.participants) {
+    padding-block: 0.6rem;
+    font-size: 0.9rem;
+  }
+
+  .project-detail__tags {
+    display: flex;
+    flex-wrap: wrap;
+    color: var(--muted-dark);
+    font-size: 0.85rem;
+  }
+
+  .project-detail__tags li:not(:last-child)::after {
+    margin-inline: 0.5rem;
+    color: var(--line-dark);
+    content: "/";
+  }
+
+  .project-detail__links {
+    display: flex;
+    margin-top: 1.15rem;
+    padding-top: 1rem;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+    border-top: 1px solid var(--line-dark);
+  }
+
+  .project-detail__link {
+    display: inline-flex;
+    min-height: 2.25rem;
+    padding: 0.35rem 0.65rem;
+    align-items: center;
+    gap: 0.45rem;
+    border: 1px solid var(--line-dark);
+    color: var(--white);
+    background: rgb(255 255 255 / 3%);
+    font-size: 0.85rem;
+    font-weight: 500;
+    line-height: 1.4;
+    text-decoration: none;
+    transition: border-color 180ms ease, background-color 180ms ease;
+  }
+
+  .project-detail__link--primary {
+    border-color: var(--accent-dark);
+    background: rgb(108 146 255 / 14%);
+  }
+
+  .project-detail__link:hover {
+    border-color: var(--accent-dark);
+    background: rgb(255 255 255 / 8%);
+  }
+
+  .project-detail__link--primary:hover {
+    background: rgb(108 146 255 / 22%);
+  }
+
+  .project-detail__link:focus-visible {
+    outline-color: var(--white);
+  }
+
   .project-detail__visual {
-    margin-top: clamp(-5rem, -6vw, -3rem);
+    margin-top: calc(var(--overlap) * -1);
   }
 
   .project-detail__visual :global(.project-visual) {
-    aspect-ratio: 2.05;
+    aspect-ratio: 3;
     border: 1px solid #292929;
   }
 
   .project-detail__visual--screenshot {
     margin-top: 0;
-    padding-top: clamp(1.5rem, 3vw, 3rem);
-  }
-
-  .project-detail__visual--screenshot + .project-detail__content {
-    padding-top: clamp(3rem, 5vw, 5rem);
+    padding-top: clamp(1.5rem, 3vw, 2.5rem);
   }
 
   .project-detail__visual :global(.project-visual--screenshot) {
@@ -278,106 +367,92 @@ const nextProject = projects.length > 1 ? projects[(currentIndex + 1) % projects
     line-height: 1.6;
   }
 
+  /* 본문은 연구실 페이지와 같은 시작선(왼쪽 0.8 : 오른쪽 2)에 맞춥니다. */
   .project-detail__content-inner {
     display: grid;
-    grid-template-columns: minmax(12rem, 0.5fr) minmax(0, 1.5fr);
-    gap: 3rem;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 2fr);
+    gap: 0 clamp(2rem, 4vw, 4rem);
   }
 
-  .project-detail__content aside ul {
-    display: flex;
-    margin-top: 2rem;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.5rem;
+  .project-detail__content-inner .prose {
+    grid-column: 2;
   }
 
-  .project-detail__content aside li {
-    padding: 0.4rem 0.65rem;
-    border: 1px solid var(--line);
-    border-radius: 999px;
-    color: var(--muted);
-    font-size: 0.55rem;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-  }
-
+  /* 다음 글: 목록의 한 줄과 같은 크기로 둡니다. */
   .next-project {
-    display: block;
-    color: var(--white);
-    background: var(--ink);
+    background: var(--white);
+    border-top: 1px solid var(--line);
+  }
+
+  .next-project a {
+    display: grid;
+    padding-block: clamp(1.75rem, 3vw, 2.5rem);
+    align-items: center;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 2fr) auto;
+    gap: 0.5rem clamp(2rem, 4vw, 4rem);
     text-decoration: none;
   }
 
-  .next-project > div {
-    display: grid;
-    min-height: clamp(18rem, 32vw, 34rem);
-    padding-block: 2rem;
-    align-items: center;
-    grid-template-columns: 1fr 3fr auto;
-    gap: 2rem;
-  }
-
   .next-project span {
-    color: #777;
-    font-size: 0.6rem;
-    font-weight: 700;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
+    color: var(--muted);
+    font-size: 0.85rem;
   }
 
   .next-project strong {
-    font-size: clamp(2.8rem, 7vw, 8rem);
+    font-size: clamp(1.25rem, 1.9vw, 1.75rem);
     font-weight: 600;
-    line-height: 0.95;
-    letter-spacing: -0.07em;
+    line-height: 1.3;
+    letter-spacing: -0.015em;
+    word-break: keep-all;
   }
 
-  .next-project i {
-    font-size: clamp(2rem, 5vw, 5rem);
-    font-style: normal;
-    transition: transform 400ms var(--ease-out);
+  .next-project svg {
+    width: 1.25rem;
+    transition: transform 250ms var(--ease-out);
   }
 
-  .next-project:hover i {
-    transform: translateX(1rem);
+  .next-project a:hover strong {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.25em;
   }
 
-  @media (max-width: 48rem) {
-    .project-detail__title {
-      grid-template-columns: 1fr;
-    }
+  .next-project a:hover svg {
+    transform: translateX(0.25rem);
+  }
 
-    .project-detail__title > span {
-      display: none;
-    }
-
+  @media (max-width: 60rem) {
     .project-detail__summary,
     .project-detail__content-inner {
       grid-template-columns: 1fr;
     }
 
-    .project-detail__summary > p {
-      justify-self: start;
+    .project-detail__content-inner .prose {
+      grid-column: 1;
     }
 
+    .project-detail__meta {
+      padding: 1rem 0 0;
+      border-top: 1px solid var(--line-dark);
+      border-left: 0;
+    }
+  }
+
+  @media (max-width: 48rem) {
     .project-detail__visual :global(.project-visual) {
-      aspect-ratio: 1.25;
+      aspect-ratio: 1.8;
     }
 
     .project-detail__visual :global(.project-visual--screenshot) {
       aspect-ratio: 16 / 9;
     }
 
-    .next-project > div {
-      align-content: center;
-      grid-template-columns: 1fr auto;
+    .next-project a {
+      grid-template-columns: minmax(0, 1fr) auto;
     }
 
-    .next-project strong {
+    .next-project span {
       grid-column: 1 / -1;
-      grid-row: 2;
     }
   }
 </style>

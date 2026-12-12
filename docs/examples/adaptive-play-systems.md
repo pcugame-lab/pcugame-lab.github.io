@@ -2,7 +2,6 @@
 title: "적응형 플레이 시스템"
 titleEn: "Adaptive Play Systems"
 summary: "플레이어의 숙련도와 선택 패턴에 반응하면서도 디자이너의 의도를 잃지 않는 유연한 게임 시스템을 탐색합니다."
-code: "R—02"
 year: "2026"
 phase: "Exploration"
 tags:
@@ -11,7 +10,6 @@ tags:
   - "Prototyping"
 visual: "grid"
 featured: true
-order: 2
 ---
 
 ## 질문

@@ -15,6 +15,7 @@ const requiredFiles = [
   "pages/research.md",
   "pages/projects.md",
   "pages/people.md",
+  "pages/contact.md",
   "pages/404.md",
 ];
 
@@ -82,8 +83,8 @@ for (const requiredFile of requiredFiles) {
 }
 
 const markdownFiles = await walkMarkdown(contentRoot);
-const codes = { research: [], projects: [] };
-const orders = { research: [], projects: [] };
+const projectCodes = [];
+const projectOrders = [];
 const activities = [];
 const members = [];
 
@@ -116,18 +117,31 @@ for (const file of markdownFiles) {
     }
   }
 
-  if (relativePath === "pages/about.md" && !body) {
-    errors.push(`${relativePath}: 연구실 소개 본문이 비어 있습니다.`);
+  if (relativePath === "pages/about.md") {
+    if (frontmatter.process?.steps?.length !== 3 || frontmatter.pillars?.items?.length !== 3) {
+      errors.push(`${relativePath}: 연구 순환 단계와 연구실 소개 항목을 각각 세 개 작성해야 합니다.`);
+    }
+    for (const photo of Array.isArray(frontmatter.gallery?.items) ? frontmatter.gallery.items : []) {
+      const src = photo?.src;
+      if (typeof src !== "string" || !src.startsWith("/images/")) continue;
+      try {
+        await access(path.join(projectRoot, "public", src.slice(1)));
+      } catch {
+        errors.push(`${relativePath}: 갤러리 사진 파일 ${src}을(를) 찾을 수 없습니다.`);
+      }
+    }
   }
 
   const kind = relativePath.split("/")[0];
   if (kind === "research" || kind === "projects") {
     if (!body) errors.push(`${relativePath}: 활동 본문이 비어 있습니다.`);
-    const code = scalar(frontmatter, "code");
-    if (!(kind === "research" ? /^R—\d{2}$/ : /^P—\d{2}$/).test(code ?? "")) errors.push(`${relativePath}: 잘못된 활동 코드 "${code}"입니다.`);
-    codes[kind].push({ value: code, file });
-    orders[kind].push({ value: scalar(frontmatter, "order"), file });
     activities.push({ ids: frontmatter.members, file: relativePath });
+  }
+  if (kind === "projects") {
+    const code = scalar(frontmatter, "code");
+    if (!/^P—\d{2}$/.test(code ?? "")) errors.push(`${relativePath}: 잘못된 프로젝트 코드 "${code}"입니다.`);
+    projectCodes.push({ value: code, file });
+    projectOrders.push({ value: scalar(frontmatter, "order"), file });
   }
 
   if (relativePath.startsWith("members/")) {
@@ -143,10 +157,8 @@ for (const file of markdownFiles) {
   }
 }
 
-for (const kind of ["research", "projects"]) {
-  reportDuplicates(codes[kind], `${kind} 코드`);
-  reportDuplicates(orders[kind], `${kind} 표시 순서`);
-}
+reportDuplicates(projectCodes, "projects 코드");
+reportDuplicates(projectOrders, "projects 표시 순서");
 try {
   const index = indexMembers(members);
   for (const activity of activities) {

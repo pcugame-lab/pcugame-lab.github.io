@@ -1,0 +1,240 @@
+---
+import ProjectVisual from "./ProjectVisual.astro";
+import type { Activity } from "../lib/content";
+import { getSiteContent } from "../lib/content";
+
+interface Props {
+  items: Activity[];
+  hiddenItem?: Activity;
+  initialLimit?: number;
+  /** 목록 위에 있는 제목의 단계에 맞춰 항목 제목의 단계를 정합니다. */
+  headingLevel?: 2 | 3;
+  /** 연구와 프로젝트가 섞인 목록에서만 종류 이름을 보여 줍니다. */
+  typeLabels?: { research: string; projects: string };
+  showTags?: boolean;
+}
+
+const { items, hiddenItem, initialLimit, headingLevel = 3, typeLabels, showTags = false } = Astro.props;
+const visibleItems = new Set(items.filter((entry) => entry !== hiddenItem).slice(0, initialLimit));
+const { accessibility } = (await getSiteContent()).data;
+const Heading = `h${headingLevel}` as "h2" | "h3";
+---
+
+<ol class="activity-list" role="list">
+  {items.map((entry) => (
+    <li class="activity-row" hidden={!visibleItems.has(entry)}>
+      <div class="activity-row__thumb">
+        <ProjectVisual visual={entry.data.visual} label={entry.collection === "projects" ? entry.data.code : entry.data.title} cover={entry.data.cover} />
+      </div>
+      <div class="activity-row__main">
+        <Heading class="activity-row__title">
+          <a href={`/${entry.collection}/${entry.id}/`}>{entry.data.title}</a>
+        </Heading>
+        <p class="activity-row__summary">{entry.data.summary}</p>
+        {entry.participants.length > 0 && (
+          <p class="activity-row__people">
+            <span>{accessibility.participantsLabel}</span>
+            {entry.participants.map((member) => member.data.name).join(", ")}
+          </p>
+        )}
+        {showTags && entry.data.tags.length > 0 && (
+          <ul
+            class="activity-row__tags"
+            role="list"
+            aria-label={entry.collection === "research" ? accessibility.researchKeywordsLabel : accessibility.projectKeywordsLabel}
+          >
+            {entry.data.tags.map((tag) => <li lang="en">{tag}</li>)}
+          </ul>
+        )}
+      </div>
+      <p class="activity-row__meta">
+        {typeLabels && (
+          <span class="activity-row__type">{typeLabels[entry.collection]}</span>
+        )}
+        <span class="activity-row__year">{entry.data.year}</span>
+        <span class:list={{ "phase--ongoing": entry.data.phase.toLowerCase() === "ongoing" }} lang="en">{entry.data.phase}</span>
+      </p>
+      <span class="activity-row__arrow" aria-hidden="true">
+        <svg viewBox="0 0 20 20">
+          <path d="M2 10h15M11 4l6 6-6 6" fill="none" stroke="currentColor"></path>
+        </svg>
+      </span>
+    </li>
+  ))}
+</ol>
+
+<style>
+  /* 연구와 프로젝트를 같은 행 모양으로 보여 줍니다(홈, 목록, 구성원 페이지 공통). */
+  .activity-list {
+    border-top: 1px solid var(--ink);
+  }
+
+  .activity-row {
+    position: relative;
+    display: grid;
+    padding-block: 1.5rem;
+    grid-template-columns: 9rem minmax(0, 1fr) 8rem 2rem;
+    gap: 0.75rem 2rem;
+    align-items: start;
+    border-bottom: 1px solid var(--line);
+    transition: background 200ms ease;
+  }
+
+  .activity-row:hover {
+    background: rgb(5 5 5 / 3%);
+  }
+
+  .activity-row[hidden] {
+    display: none;
+  }
+
+  /* 썸네일: 표지 이미지가 있으면 표지, 없으면 활동의 선 그림을 씁니다. */
+  .activity-row__thumb {
+    align-self: start;
+  }
+
+  .activity-row__thumb :global(.project-visual) {
+    aspect-ratio: 16 / 10;
+  }
+
+  .activity-row__thumb :global(.project-visual__label) {
+    display: none;
+  }
+
+  .activity-row__title {
+    margin: 0;
+    font-size: clamp(1.15rem, 1.6vw, 1.4rem);
+    font-weight: 600;
+    line-height: 1.35;
+    letter-spacing: -0.015em;
+    word-break: keep-all;
+  }
+
+  .activity-row__title a {
+    text-decoration: none;
+  }
+
+  /* 행 전체를 누를 수 있도록 제목 링크를 행 위로 넓힙니다. */
+  .activity-row__title a::after {
+    position: absolute;
+    inset: 0;
+    content: "";
+  }
+
+  .activity-row__title a:focus-visible {
+    outline: none;
+  }
+
+  .activity-row:has(.activity-row__title a:focus-visible) {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+
+  .activity-row__summary {
+    max-width: 46rem;
+    margin: 0.5rem 0 0;
+    color: #484844;
+    font-size: 0.95rem;
+    line-height: 1.65;
+    word-break: keep-all;
+  }
+
+  .activity-row__people {
+    margin: 0.6rem 0 0;
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+
+  .activity-row__people span {
+    margin-right: 0.5rem;
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .activity-row__tags {
+    display: flex;
+    margin-top: 0.5rem;
+    flex-wrap: wrap;
+    gap: 0.2rem 0;
+    color: var(--muted);
+    font-size: 0.8rem;
+  }
+
+  .activity-row__tags li:not(:last-child)::after {
+    margin-inline: 0.5rem;
+    color: var(--line);
+    content: "/";
+  }
+
+  .activity-row__meta {
+    display: flex;
+    margin: 0;
+    padding-top: 0.3rem;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.75rem;
+    color: var(--muted);
+    font-size: 0.85rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .activity-row__type {
+    flex-basis: 100%;
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .activity-row__year {
+    color: var(--ink);
+  }
+
+  .phase--ongoing::before {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin-right: 0.4em;
+    border-radius: 50%;
+    background: var(--accent);
+    vertical-align: 0.12em;
+    content: "";
+  }
+
+  .activity-row__arrow {
+    display: grid;
+    padding-top: 0.35rem;
+    justify-items: end;
+  }
+
+  .activity-row__arrow svg {
+    width: 1.1rem;
+    transition: transform 250ms var(--ease-out);
+  }
+
+  .activity-row:hover .activity-row__arrow svg {
+    transform: translateX(0.25rem);
+  }
+
+  @media (max-width: 48rem) {
+    /* 휴대폰: 썸네일 옆에 종류·연도·상태를 두고, 글은 아래 전체 폭으로 내립니다. */
+    .activity-row {
+      grid-template-columns: 6.5rem minmax(0, 1fr) 1.25rem;
+      gap: 0.85rem 1rem;
+    }
+
+    .activity-row__thumb,
+    .activity-row__meta,
+    .activity-row__arrow {
+      grid-row: 1;
+      padding-top: 0;
+    }
+
+    .activity-row__meta,
+    .activity-row__arrow {
+      align-self: center;
+    }
+
+    .activity-row__main {
+      grid-column: 1 / -1;
+      grid-row: 2;
+    }
+  }
+</style>

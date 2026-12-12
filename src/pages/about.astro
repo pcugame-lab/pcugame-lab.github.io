@@ -1,7 +1,7 @@
 ---
-import { render } from "astro:content";
 import Hero from "../components/Hero.astro";
-import SectionHeading from "../components/SectionHeading.astro";
+import JoinSection from "../components/JoinSection.astro";
+import PrinciplesList from "../components/PrinciplesList.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { getPageContent, getSiteContent } from "../lib/content";
 
@@ -9,7 +9,9 @@ const [siteContent, aboutContent] = await Promise.all([
   getSiteContent(),
   getPageContent("about"),
 ]);
-const { Content } = await render(aboutContent);
+const { process, pillars, gallery } = aboutContent.data;
+const hasGallery = Boolean(gallery?.items.length);
+const { lab } = siteContent.data;
 ---
 
 <BaseLayout
@@ -20,17 +22,15 @@ const { Content } = await render(aboutContent);
     lines={aboutContent.data.hero.lines}
     metaPrimary={aboutContent.data.hero.metaPrimary}
     metaSecondary={aboutContent.data.hero.metaSecondary}
-    titleEn={aboutContent.data.hero.titleEn}
     description={aboutContent.data.hero.description}
   />
 
-  <section class="manifesto section">
-    <div class="container">
-      <p class="manifesto__label">{aboutContent.data.manifestoLabel}</p>
-      <p class="manifesto__statement">{siteContent.data.lab.statement}</p>
+  <section class="manifesto section" aria-labelledby="manifesto-title">
+    <div class="container manifesto__inner">
+      <h2 id="manifesto-title" class="manifesto__statement">{lab.statement}</h2>
       <dl class="manifesto__facts">
         {
-          siteContent.data.lab.facts.map((fact) => (
+          lab.facts.map((fact) => (
             <div>
               <dt>{fact.label}</dt>
               <dd>{fact.value}</dd>
@@ -41,192 +41,273 @@ const { Content } = await render(aboutContent);
     </div>
   </section>
 
-  <section class="about-copy section">
-    <div class="about-copy__inner container">
-      <aside>
-        <span>{aboutContent.data.bodyMeta.index}</span>
-        <p class="eyebrow">{aboutContent.data.bodyMeta.eyebrow}</p>
-      </aside>
-      <article class="prose">
-        <Content />
-      </article>
-    </div>
-  </section>
-
-  <section class="principles section section--dark">
-    <div class="container">
-      <SectionHeading
-        index={aboutContent.data.principles.index}
-        eyebrow={aboutContent.data.principles.eyebrow}
-        title={aboutContent.data.principles.title}
-        light
-      />
-      <div class="principles__grid">
-        {
-          siteContent.data.lab.principles.map((principle, index) => (
-            <article>
-              <div>
-                <span>{String(index + 1).padStart(2, "0")}</span>
-                <span>{principle.label}</span>
-              </div>
-              <h2>{principle.title}</h2>
-              <p>{principle.description}</p>
-            </article>
-          ))
-        }
+  <section class="about-process section" aria-labelledby="process-title">
+    <div class="about-grid container">
+      <div>
+        <h2 id="process-title" class="section-title">{process.title}</h2>
+        <p class="about-description">{process.description}</p>
+      </div>
+      <div>
+        <ol class="process-steps" role="list">
+          {process.steps.map(({ index, title, summary }) => (
+            <li>
+              <span class="about-index" aria-hidden="true">{index}</span>
+              <h3>{title}</h3>
+              <p>{summary}</p>
+            </li>
+          ))}
+        </ol>
       </div>
     </div>
   </section>
+
+  <section class="about-pillars section" aria-labelledby="pillars-title">
+    <div class="container">
+      <h2 id="pillars-title" class="section-title">{pillars.title}</h2>
+      <ol class="pillar-grid" role="list">
+        {pillars.items.map(({ index, title, summary }) => (
+          <li>
+            <span class="about-index" aria-hidden="true">{index}</span>
+            <h3>{title}</h3>
+            <p>{summary}</p>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  {gallery && gallery.items.length > 0 && (
+    <section class="about-gallery section" aria-labelledby="gallery-title">
+      <div class="container">
+        <h2 id="gallery-title" class="section-title">{gallery.title}</h2>
+        {gallery.description && <p class="about-description">{gallery.description}</p>}
+        <div class="gallery-grid" style={{ "--gallery-columns": Math.min(gallery.items.length, 3) }}>
+          {gallery.items.map(({ src, alt, width, height, caption }) => (
+            <figure>
+              <img src={src} alt={alt} width={width} height={height} loading="lazy" decoding="async" />
+              {caption && <figcaption>{caption}</figcaption>}
+            </figure>
+          ))}
+        </div>
+      </div>
+    </section>
+  )}
+
+  <section class:list={["principles-section section", { "principles-section--white": hasGallery }]} aria-labelledby="principles-title">
+    <div class="container">
+      <PrinciplesList
+        title={aboutContent.data.principles.title}
+        titleId="principles-title"
+        principles={lab.principles}
+      />
+    </div>
+  </section>
+
+  <JoinSection surface={hasGallery ? "paper" : "white"} />
 </BaseLayout>
 
 <style>
+  /* 연구실의 한 문장을 섹션 제목보다 한 단계 크게, 세 가지 사실은 그 아래 3열로 둡니다. */
   .manifesto {
     background: var(--white);
+    border-bottom: 1px solid var(--line);
   }
 
-  .manifesto__label {
-    margin: 0 0 2rem;
-    color: var(--muted);
-    font-size: 0.62rem;
-    font-weight: 700;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
+  .manifesto__inner {
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 2fr);
+    gap: 2rem clamp(2rem, 4vw, 4rem);
+    align-items: start;
   }
 
   .manifesto__statement {
-    max-width: 90rem;
     margin: 0;
-    font-size: clamp(3rem, 7.8vw, 9rem);
+    font-size: clamp(1.75rem, 3vw, 2.75rem);
     font-weight: 600;
-    line-height: 0.98;
-    letter-spacing: -0.07em;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
     word-break: keep-all;
+    text-wrap: balance;
   }
 
   .manifesto__facts {
     display: grid;
-    margin: clamp(5rem, 10vw, 10rem) 0 0;
-    grid-template-columns: repeat(3, 1fr);
-    border-top: 1px solid var(--line);
+    margin: 0;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-top: 1px solid var(--ink);
   }
 
   .manifesto__facts > div {
-    padding: 1.5rem 1.5rem 0 0;
-    border-right: 1px solid var(--line);
+    padding: 1rem 1.25rem 0.25rem 0;
   }
 
-  .manifesto__facts > div:not(:first-child) {
-    padding-left: 1.5rem;
-  }
-
-  .manifesto__facts > div:last-child {
-    border-right: 0;
+  .manifesto__facts > div + div {
+    padding-left: 1.25rem;
+    border-left: 1px solid var(--line);
   }
 
   .manifesto__facts dt {
-    margin-bottom: 1.5rem;
     color: var(--muted);
-    font-size: 0.58rem;
-    font-weight: 700;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
+    font-size: 0.85rem;
+    font-weight: 600;
   }
 
   .manifesto__facts dd {
-    margin: 0;
-    font-size: clamp(1rem, 1.7vw, 1.5rem);
-    line-height: 1.35;
+    margin: 0.4rem 0 0;
+    font-size: 1.05rem;
+    font-weight: 500;
+    line-height: 1.45;
   }
 
-  .about-copy {
+  .about-process,
+  .about-gallery,
+  .principles-section {
     background: var(--paper);
   }
 
-  .about-copy__inner {
-    display: grid;
-    grid-template-columns: minmax(12rem, 0.5fr) minmax(0, 1.5fr);
-    gap: 3rem;
+  .about-pillars,
+  .principles-section--white {
+    background: var(--white);
   }
 
-  .about-copy aside {
-    display: flex;
-    align-items: flex-start;
-    gap: 1.5rem;
+  .about-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 2fr);
+    gap: 2rem clamp(2rem, 4vw, 4rem);
+    align-items: start;
+  }
+
+  .about-description {
+    margin: 0.75rem 0 0;
     color: var(--muted);
-    font-size: 0.62rem;
-    font-weight: 700;
-  }
-
-  .about-copy aside p {
-    color: var(--ink);
-  }
-
-  .principles__grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    border-top: 1px solid var(--line-dark);
-    border-left: 1px solid var(--line-dark);
-  }
-
-  .principles article {
-    display: flex;
-    min-height: 34rem;
-    padding: 1.75rem;
-    flex-direction: column;
-    border-right: 1px solid var(--line-dark);
-    border-bottom: 1px solid var(--line-dark);
-  }
-
-  .principles article > div {
-    display: flex;
-    justify-content: space-between;
-    color: #777;
-    font-size: 0.58rem;
-    font-weight: 700;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-  }
-
-  .principles h2 {
-    margin: auto 0 1.5rem;
-    font-size: clamp(3rem, 6vw, 7rem);
-    font-weight: 600;
-    line-height: 0.85;
-    letter-spacing: -0.07em;
-  }
-
-  .principles article > p {
-    max-width: 25rem;
-    margin: 0;
-    color: #aaa;
     font-size: 0.95rem;
-    line-height: 1.75;
+    line-height: 1.65;
     word-break: keep-all;
   }
 
+  .process-steps,
+  .pillar-grid,
+  .gallery-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .process-steps {
+    margin-top: 1.25rem;
+    border-top: 1px solid var(--ink);
+  }
+
+  .process-steps li {
+    padding: 0.9rem 1rem 0.25rem 0;
+  }
+
+  .process-steps li + li {
+    padding-left: 1rem;
+    border-left: 1px solid var(--line);
+  }
+
+  .about-index {
+    color: var(--accent);
+    font-size: 0.88rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .process-steps h3,
+  .pillar-grid h3 {
+    margin: 0.45rem 0 0;
+    font-size: 1.15rem;
+    font-weight: 600;
+    line-height: 1.35;
+    word-break: keep-all;
+  }
+
+  .process-steps p,
+  .pillar-grid p {
+    margin: 0.55rem 0 0;
+    color: #484844;
+    font-size: 0.95rem;
+    line-height: 1.65;
+    word-break: keep-all;
+  }
+
+  .pillar-grid,
+  .gallery-grid {
+    margin-top: clamp(1.5rem, 3vw, 2.5rem);
+    gap: clamp(1rem, 2.5vw, 2rem);
+  }
+
+  .pillar-grid li {
+    padding: clamp(1.2rem, 2.4vw, 2rem);
+    border: 1px solid var(--line);
+    background: var(--paper);
+  }
+
+  .pillar-grid .about-index {
+    display: block;
+    margin-bottom: clamp(1rem, 2.5vw, 2rem);
+    font-size: clamp(1.65rem, 3vw, 2.5rem);
+    line-height: 1;
+  }
+
+  .gallery-grid {
+    grid-template-columns: repeat(var(--gallery-columns), minmax(0, 1fr));
+  }
+
+  .gallery-grid figure {
+    margin: 0;
+  }
+
+  .gallery-grid img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 3;
+    border: 1px solid var(--line);
+    object-fit: cover;
+  }
+
+  .gallery-grid figcaption {
+    margin-top: 0.6rem;
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+
+  @media (max-width: 60rem) {
+    .manifesto__inner,
+    .about-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
   @media (max-width: 48rem) {
+    .process-steps,
+    .pillar-grid,
+    .gallery-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .process-steps li:nth-child(n) {
+      padding: 0.85rem 0;
+      border-left: 0;
+      border-bottom: 1px solid var(--line);
+    }
+
     .manifesto__facts {
       grid-template-columns: 1fr;
     }
 
     .manifesto__facts > div,
-    .manifesto__facts > div:not(:first-child) {
-      padding: 1.5rem 0 2rem;
-      border-right: 0;
+    .manifesto__facts > div + div {
+      display: grid;
+      padding: 0.9rem 0;
+      grid-template-columns: 7.5rem minmax(0, 1fr);
+      gap: 1rem;
+      border-left: 0;
       border-bottom: 1px solid var(--line);
     }
 
-    .about-copy__inner {
-      grid-template-columns: 1fr;
-      gap: 4rem;
-    }
-
-    .principles__grid {
-      grid-template-columns: 1fr;
-    }
-
-    .principles article {
-      min-height: 27rem;
+    .manifesto__facts dd {
+      margin: 0;
     }
   }
 </style>

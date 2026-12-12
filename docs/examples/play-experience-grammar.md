@@ -2,7 +2,6 @@
 title: "플레이 경험의 문법"
 titleEn: "The Grammar of Play"
 summary: "플레이어의 선택, 긴장, 보상이 하나의 감정적 리듬을 만드는 과정을 관찰하고 설명 가능한 디자인 언어로 정리합니다."
-code: "R—01"
 year: "2026"
 phase: "Ongoing"
 tags:
@@ -11,7 +10,6 @@ tags:
   - "Playtest"
 visual: "orbit"
 featured: true
-order: 1
 ---
 
 ## 질문

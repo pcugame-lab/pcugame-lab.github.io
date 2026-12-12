@@ -2,7 +2,6 @@
 title: "Unity SRP Batcher 활성화에 따른 텍스처 아틀라스의 성능 영향 분석"
 titleEn: "Performance Impact Analysis of Texture Atlasing with Unity SRP Batcher Enabled"
 summary: "Unity 6 환경에서 텍스처 아틀라스와 SRP Batcher의 성능 영향을 분석하였다. 현대 렌더링 성능 최적화의 핵심이 Draw Call보다 상태 변경 비용에 있음을 시사한다."
-code: "R—05"
 year: "2026"
 phase: "Archive"
 members:
@@ -13,6 +12,10 @@ tags:
   - "Optimization"
 visual: "orbit"
 featured: false
+links:
+  - label: "DBpia 논문 보기"
+    href: "https://www.dbpia.co.kr/journal/articleDetail?nodeId=NODE12870213"
+    kind: "paper"
 ---
 
 ## 서론

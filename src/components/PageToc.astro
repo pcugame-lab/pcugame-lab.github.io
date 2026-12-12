@@ -1,0 +1,99 @@
+---
+interface Props {
+  headings: Array<{ depth: number; slug: string; text: string }>;
+}
+
+const sections = Astro.props.headings.filter(({ depth }) => depth === 2);
+---
+
+{sections.length >= 2 && (
+  <aside class="page-toc">
+    <nav aria-label="목차">
+      <ol role="list">
+        {sections.map(({ slug, text }, index) => (
+          <li>
+            <a href={`#${encodeURIComponent(slug)}`} aria-current={index === 0 ? "location" : undefined}>
+              {text}
+            </a>
+          </li>
+        ))}
+      </ol>
+    </nav>
+  </aside>
+)}
+
+<script>
+  if ("IntersectionObserver" in window) {
+    for (const toc of document.querySelectorAll(".page-toc")) {
+      const sections = Array.from(toc.querySelectorAll<HTMLAnchorElement>('a[href^="#"]'))
+        .flatMap((link) => {
+          const heading = document.getElementById(decodeURIComponent(link.hash.slice(1)));
+          return heading ? [{ link, heading }] : [];
+        });
+      if (sections.length < 2) continue;
+
+      const root = document.documentElement;
+      let observer: IntersectionObserver | undefined;
+      const observe = () => {
+        observer?.disconnect();
+        const anchorOffset = parseFloat(getComputedStyle(root).scrollPaddingTop) || 0;
+        const activationLine = Math.min(root.clientHeight, anchorOffset + 2);
+        // 이전 제목도 관찰 범위에 포함해 여러 섹션을 한 번에 건너뛸 때 현재 위치를 갱신합니다.
+        const bottomInset = root.clientHeight - activationLine;
+        observer = new IntersectionObserver(() => {
+          const current = sections.findLast(({ heading }) => heading.getBoundingClientRect().top <= activationLine)
+            ?? sections[0];
+          for (const { link } of sections) {
+            if (link === current.link) link.setAttribute("aria-current", "location");
+            else link.removeAttribute("aria-current");
+          }
+        }, { rootMargin: `${root.scrollHeight}px 0px -${bottomInset}px 0px` });
+        for (const { heading } of sections) observer.observe(heading);
+      };
+
+      observe();
+      window.addEventListener("resize", observe);
+    }
+  }
+</script>
+
+<style>
+  .page-toc {
+    position: sticky;
+    top: 2.5rem;
+    align-self: start;
+  }
+
+  ol {
+    border-left: 1px solid var(--line);
+  }
+
+  a {
+    display: block;
+    margin-left: -1px;
+    padding: 0.45rem 0 0.45rem 0.75rem;
+    border-left: 2px solid transparent;
+    color: var(--muted);
+    font-size: 0.85rem;
+    line-height: 1.45;
+    text-decoration: none;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+
+  a:hover,
+  a[aria-current="location"] {
+    color: var(--ink);
+  }
+
+  a[aria-current="location"] {
+    border-left-color: var(--accent);
+    font-weight: 600;
+  }
+
+  @media (max-width: 60rem) {
+    .page-toc {
+      display: none;
+    }
+  }
+</style>

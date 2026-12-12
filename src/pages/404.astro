@@ -10,7 +10,7 @@ const { data: content } = await getPageContent("404");
   <section class="not-found" id="top">
     <CoreMark class="not-found__mark" />
     <div class="container">
-      <span>{content.eyebrow}</span>
+      <p class="not-found__label" lang="en">{content.eyebrow}</p>
       <h1>
         {
           content.titleLines.map((line, index) => (
@@ -30,46 +30,59 @@ const { data: content } = await getPageContent("404");
 </BaseLayout>
 
 <style>
+  /* 하위 페이지 첫 화면과 같은 낮은 검은 띠입니다. */
   .not-found {
     position: relative;
-    display: grid;
-    min-height: calc(70svh - var(--header-height));
-    padding-block: 5rem;
+    padding-block: clamp(2.5rem, 5vw, 4.5rem) clamp(3rem, 6vw, 5rem);
     color: var(--white);
     background: var(--ink);
-    align-items: center;
     overflow: hidden;
+    isolation: isolate;
   }
 
-  .not-found span {
-    color: #777;
-    font-size: 0.62rem;
-    font-weight: 700;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
+  .not-found__label {
+    margin: 0;
+    color: var(--muted-dark);
+    font-size: 0.9rem;
+    font-weight: 600;
   }
 
   h1 {
-    margin: 3rem 0;
-    font-size: clamp(5rem, 13vw, 14rem);
-    font-weight: 600;
-    line-height: 0.78;
-    letter-spacing: -0.085em;
+    margin: clamp(1rem, 2vw, 1.75rem) 0 1.25rem;
+    font-size: clamp(2.6rem, 5.6vw, 5.5rem);
+    font-weight: 700;
+    line-height: 1.02;
+    letter-spacing: -0.02em;
   }
 
-  .not-found p {
+  .not-found p:not(.not-found__label) {
     max-width: 30rem;
-    margin: 0 0 3rem;
-    color: #aaa;
+    margin: 0 0 1.5rem;
+    color: #c4c4bf;
     line-height: 1.7;
+    word-break: keep-all;
+  }
+
+  .not-found .text-link {
+    color: var(--white);
   }
 
   :global(.not-found__mark) {
     position: absolute;
-    right: -8vw;
-    bottom: -12vw;
-    width: 55vw;
-    height: 55vw;
-    color: #222;
+    z-index: -1;
+    top: 50%;
+    right: 8%;
+    width: clamp(10rem, 22vw, 22rem);
+    height: clamp(10rem, 22vw, 22rem);
+    color: #2c2c2a;
+    transform: translateY(-50%);
+  }
+
+  @media (max-width: 48rem) {
+    :global(.not-found__mark) {
+      right: -10%;
+      width: 45vw;
+      height: 45vw;
+    }
   }
 </style>

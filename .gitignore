@@ -1,6 +1,30 @@
+# Dependencies & build output
 node_modules/
 dist/
 .astro/
-.DS_Store
+
+# Logs & temp files
 *.log
+tmp/
+.tmp/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/
+
+# Personal AI tool state & notes
+.claude/
+.codex/
+.gemini/
+.cursor/
+CLAUDE.local.md
+AGENTS.local.md
 prompt.md

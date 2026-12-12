@@ -104,7 +104,7 @@ const isActive = (href: string) =>
     padding-left: 0.9rem;
     border-left: 1px solid #555;
     color: #a9a9a4;
-    font-size: 0.56rem;
+    font-size: var(--text-label);
     font-weight: 700;
     line-height: 1.15;
     letter-spacing: 0.08em;
@@ -112,6 +112,7 @@ const isActive = (href: string) =>
   }
 
   .desktop-nav {
+    --nav-link-gutter: clamp(0.8rem, 1.4vw, 1.25rem);
     display: flex;
     height: 100%;
     align-items: stretch;
@@ -120,17 +121,18 @@ const isActive = (href: string) =>
   .desktop-nav a {
     position: relative;
     display: flex;
-    min-width: 8.5rem;
-    padding-inline: 1.25rem;
+    min-width: clamp(6.25rem, 8.2vw, 8.5rem);
+    padding-inline: var(--nav-link-gutter);
     align-items: center;
     gap: 0.65rem;
     border-left: 1px solid var(--line-dark);
     color: #a6a6a1;
-    font-size: 0.7rem;
+    font-size: 0.75rem;
     font-weight: 700;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.02em;
     text-decoration: none;
     text-transform: uppercase;
+    white-space: nowrap;
     transition:
       color 200ms ease,
       background 200ms ease;
@@ -141,8 +143,8 @@ const isActive = (href: string) =>
   }
 
   .desktop-nav a span {
-    color: #666;
-    font-size: 0.58rem;
+    color: var(--muted-dark);
+    font-size: var(--text-label);
   }
 
   .desktop-nav a:hover,
@@ -153,11 +155,11 @@ const isActive = (href: string) =>
 
   .desktop-nav a[aria-current="page"]::after {
     position: absolute;
-    right: 1.25rem;
-    bottom: -0.25rem;
-    left: 1.25rem;
-    height: 0.5rem;
-    background: var(--white);
+    right: var(--nav-link-gutter);
+    bottom: 0;
+    left: var(--nav-link-gutter);
+    height: 3px;
+    background: var(--accent-dark);
     content: "";
   }
 
@@ -243,14 +245,15 @@ const isActive = (href: string) =>
     }
 
     .mobile-nav nav a span {
-      color: #777;
-      font-size: 0.65rem;
+      color: var(--muted-dark);
+      font-size: var(--text-label);
     }
 
     .mobile-nav nav a[aria-current="page"]::after {
       margin-left: auto;
+      color: var(--accent-dark);
       content: "●";
-      font-size: 0.6rem;
+      font-size: var(--text-label);
     }
   }
 </style>

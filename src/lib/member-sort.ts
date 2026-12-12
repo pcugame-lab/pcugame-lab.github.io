@@ -2,6 +2,8 @@ export type MemberLevel = "leadership" | "member";
 
 export interface MemberPosition {
   year: number;
+  /** 교수님들의 경우에는 가나다순이 아닌 정렬이 필요할 수 있음, 추후 비슷한 상황에 재사용 */
+  order?: number;
   role: string;
   level: MemberLevel;
 }
@@ -34,14 +36,15 @@ export interface MemberSortPolicy {
 
 /**
  * 표시 언어나 직책명이 늘어나면 이 정책만 확장하면 된다.
- * 화면에서는 순번을 입력받지 않고 직책의 의미와 이름으로 순서를 결정한다.
+ * 직책 우선순위가 같으면 해당 연도에 지정한 순번을 먼저 적용하고 이름순으로 정렬한다.
  */
 export const defaultMemberSortPolicy = {
   locales: ["ko-KR", "en"],
   rolePriorities: [
+    { key: "principal-investigator", aliases: ["Principal Investigator & Professor"] },
     {
       key: "director",
-      aliases: ["연구실장", "Lab Director", "Director"],
+      aliases: ["연구실장", "Lab Director", "Lab Manager", "Director"],
     },
     {
       key: "deputy-director",
@@ -91,6 +94,10 @@ export function createPositionedMemberComparator(
     const roleComparison = getRoleRank(a.position) - getRoleRank(b.position);
     if (roleComparison !== 0) return roleComparison;
 
+    const aOrder = a.position.order ?? Infinity;
+    const bOrder = b.position.order ?? Infinity;
+    if (aOrder !== bOrder) return aOrder - bOrder;
+
     const nameComparison = collator.compare(
       policy.getName(a.member),
       policy.getName(b.member),
@@ -107,7 +114,9 @@ export function createPositionedMemberComparator(
   };
 }
 
-export function getLatestMemberPosition(member: SortableMember) {
+export function getLatestMemberPosition<T extends MemberPosition>(member: {
+  data: { name: string; positions: readonly T[] };
+}): T {
   const [firstPosition, ...remainingPositions] = member.data.positions;
 
   if (!firstPosition) {

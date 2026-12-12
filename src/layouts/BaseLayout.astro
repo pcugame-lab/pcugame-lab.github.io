@@ -18,6 +18,9 @@ const {
 
 const documentTitle = title ? `${title} — ${site.shortName}` : site.title;
 const canonical = new URL(Astro.url.pathname, Astro.site ?? site.url);
+const peoplePreview = canonical.pathname.startsWith("/people/")
+  ? new URL("/images/people-preview.jpg", canonical)
+  : undefined;
 ---
 
 <!doctype html>
@@ -35,7 +38,14 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? site.url);
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
     <meta property="og:url" content={canonical} />
-    <meta name="twitter:card" content="summary" />
+    {peoplePreview && <>
+      <meta property="og:image" content={peoplePreview.href} />
+      <meta property="og:image:width" content="1200" />
+      <meta property="og:image:height" content="630" />
+      <meta property="og:image:alt" content="LCL 구성원들의 프로필 사진 모음" />
+      <meta name="twitter:image" content={peoplePreview.href} />
+    </>}
+    <meta name="twitter:card" content={peoplePreview ? "summary_large_image" : "summary"} />
     <title>{documentTitle}</title>
     <script is:inline>
       (() => {
@@ -72,5 +82,143 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? site.url);
       <slot />
     </main>
     <SiteFooter />
+    <div
+      class="copy-toast"
+      role="status"
+      aria-live="polite"
+      data-copy-toast
+      data-copy-message={accessibility.emailCopiedLabel}
+    ></div>
+    <script>
+      const toast = document.querySelector<HTMLElement>("[data-copy-toast]");
+      if (toast) {
+        const message = toast.dataset.copyMessage ?? "";
+        let hideTimer = 0;
+        let replayFrame = 0;
+
+        const copyText = async (value: string) => {
+          if (navigator.clipboard?.writeText) {
+            await navigator.clipboard.writeText(value);
+            return;
+          }
+          const textarea = document.createElement("textarea");
+          textarea.value = value;
+          textarea.setAttribute("readonly", "");
+          textarea.style.position = "fixed";
+          textarea.style.opacity = "0";
+          document.body.append(textarea);
+          textarea.select();
+          document.execCommand("copy");
+          textarea.remove();
+        };
+
+        const showToast = () => {
+          window.clearTimeout(hideTimer);
+          window.cancelAnimationFrame(replayFrame);
+
+          const startVisible = () => {
+            toast.textContent = message;
+            toast.classList.add("is-visible");
+            hideTimer = window.setTimeout(() => {
+              toast.classList.remove("is-visible");
+            }, 2200);
+          };
+
+          const isActive =
+            toast.classList.contains("is-visible") ||
+            Number.parseFloat(window.getComputedStyle(toast).opacity) > 0;
+
+          if (isActive) {
+            toast.classList.add("is-resetting");
+            toast.classList.remove("is-visible");
+            toast.textContent = "";
+            void toast.offsetWidth;
+            toast.classList.remove("is-resetting");
+            replayFrame = window.requestAnimationFrame(startVisible);
+            return;
+          }
+
+          startVisible();
+        };
+
+        document.addEventListener("click", async (event) => {
+          if (
+            event.defaultPrevented ||
+            event.button !== 0 ||
+            event.metaKey ||
+            event.ctrlKey ||
+            event.shiftKey ||
+            event.altKey
+          ) {
+            return;
+          }
+          const target = event.target instanceof Element
+            ? event.target.closest<HTMLAnchorElement>('a[href^="mailto:"]')
+            : null;
+          if (!target) return;
+
+          const email = decodeURIComponent(target.getAttribute("href")?.slice(7).split("?")[0] ?? "").trim();
+          if (!email) return;
+
+          event.preventDefault();
+          try {
+            await copyText(email);
+            showToast();
+          } catch {
+            window.location.href = target.href;
+          }
+        });
+      }
+    </script>
+    <style>
+      .copy-toast {
+        position: fixed;
+        z-index: 1100;
+        top: 1.25rem;
+        left: 50%;
+        display: inline-flex;
+        padding: 0.7rem 1.15rem;
+        align-items: center;
+        gap: 0.55rem;
+        border: 1px solid var(--line-dark);
+        color: var(--white);
+        background: var(--ink);
+        font-size: 0.85rem;
+        font-weight: 600;
+        white-space: nowrap;
+        box-shadow: 0 0.75rem 2rem rgb(0 0 0 / 28%);
+        visibility: hidden;
+        opacity: 0;
+        transform: translate(-50%, -140%);
+        will-change: transform, opacity;
+        transition:
+          transform 420ms cubic-bezier(0.22, 1, 0.36, 1),
+          opacity 340ms cubic-bezier(0.22, 1, 0.36, 1),
+          visibility 0s linear 420ms;
+        pointer-events: none;
+      }
+
+      .copy-toast::before {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--accent-dark);
+        content: "";
+      }
+
+      .copy-toast.is-resetting {
+        transition: none;
+      }
+
+      .copy-toast.is-visible {
+        visibility: visible;
+        opacity: 1;
+        transform: translate(-50%, 0);
+        transition:
+          transform 460ms cubic-bezier(0.16, 1, 0.3, 1),
+          opacity 360ms cubic-bezier(0.16, 1, 0.3, 1),
+          visibility 0s;
+      }
+    </style>
   </body>
 </html>

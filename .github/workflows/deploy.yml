@@ -4,14 +4,16 @@ on:
   push:
     branches:
       - main
+    paths-ignore: &repository_docs
+      - '*.md'
+      - 'docs/**/*.md'
   pull_request:
     branches: [main]
+    paths-ignore: *repository_docs
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages-${{ github.ref }}
@@ -39,21 +41,38 @@ jobs:
             BASE_SHA=$(git rev-parse --verify --quiet "$HEAD_SHA^" || echo --all-history)
           elif [ "$BASE_SHA" = "0000000000000000000000000000000000000000" ]; then
             BASE_SHA=--all-history
+          elif ! git rev-parse --verify --quiet "$BASE_SHA^{commit}" >/dev/null; then
+            # A force-push can leave the previous tip outside the checked-out refs.
+            git fetch --no-tags origin "$BASE_SHA"
           fi
           node scripts/check-images.mjs "$HEAD_SHA" "$BASE_SHA"
 
   build:
     needs: images
-    if: github.ref == 'refs/heads/main'
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: withastro/action@v6
         with:
-          build-cmd: npm run validate
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - name: 구성원 페이지 미리보기 사진 만들기 CI
+        run: npm run validate
+      - uses: actions/upload-pages-artifact@v5
+        if: github.ref == 'refs/heads/main'
+        with:
+          path: dist/
 
   deploy:
     needs: build
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      pages: write
+      id-token: write
     runs-on: ubuntu-latest
     environment:
       name: github-pages

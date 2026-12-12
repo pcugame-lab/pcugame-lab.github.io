@@ -8,7 +8,7 @@ interests:
   - "AI"
 positions:
   - year: 2026
-    role: "Lab Director"
+    role: "Lab Manager"
     group: "Undergraduate"
     level: "leadership"
   - year: 2025

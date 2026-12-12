@@ -10,10 +10,10 @@ interests:
 positions:
   - year: 2026
     role: "Researcher"
-    group: "Graduate Student"
+    group: "Graduate"
     level: "member"
   - year: 2025
-    role: "Lab Director"
+    role: "Lab Manager"
     group: "Undergraduate"
     level: "leadership"
 github: "https://github.com/jangmindd"

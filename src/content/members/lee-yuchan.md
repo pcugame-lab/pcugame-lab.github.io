@@ -1,6 +1,7 @@
 ---
 name: "이유찬"
 nameEn: "LEE YUCHAN"
+monogram: "LYC"
 interests:
   - "PROGRAMMING"
   - "VFX"

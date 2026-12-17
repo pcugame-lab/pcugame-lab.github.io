@@ -12,6 +12,11 @@ tags:
   - "Recorder"
   - "YouTube Shorts"
 visual: "grid"
+cover:
+  src: "/images/projects/2026-2-23-han-jisung-2-Thumbnail.webp"
+  alt: "2026-2-23-han-jisung-2-Thumbnail"
+  width: 1800
+  height: 600
 featured: false
 ---
 
